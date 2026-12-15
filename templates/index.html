@@ -1,471 +1,1048 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Indoor Maps & AR Live View</title>
-    <link rel="manifest" href="/static/manifest.json">
-    <meta name="theme-color" content="#ffffff">
-    <script src="https://unpkg.com"></script>
-    <script>
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/static/sw.js');
-        }
-    </script>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            overflow: hidden;
-            font-family: 'Roboto', 'Segoe UI', Arial, sans-serif;
-            background: #0b2533;
-            color: #202124;
-            user-select: none;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b2533">
+<title>Indoor Maps & AR Live View</title>
 
-        /* SCREEN 1: EXPLORE UI */
-        #explore-screen {
-            position: fixed;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            z-index: 20;
-            background: #eef2f6;
-        }
-        #preview-map-canvas {
-            position: fixed;
-            inset: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 1;
-        }
-        .top-ui-group {
-            position: relative;
-            z-index: 10;
-            padding: 12px 14px;
-        }
-        .gmaps-search-pill {
-            background: #ffffff;
-            border-radius: 28px;
-            padding: 8px 16px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            box-shadow: 0 3px 12px rgba(0,0,0,0.18);
-        }
-        .gmaps-search-pill select {
-            border: none;
-            outline: none;
-            font-size: 15px;
-            font-weight: 500;
-            color: #202124;
-            background: transparent;
-            width: 100%;
-        }
-        .search-divider { width: 1px; height: 22px; background: #dadce0; }
-        .chip-row {
-            display: flex;
-            gap: 8px;
-            margin-top: 10px;
-            overflow-x: auto;
-            padding-bottom: 4px;
-        }
-        .chip-row::-webkit-scrollbar { display: none; }
-        .chip {
-            background: #ffffff;
-            border: 1px solid #dadce0;
-            border-radius: 20px;
-            padding: 7px 14px;
-            font-size: 13px;
-            font-weight: 500;
-            color: #3c4043;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.12);
-            white-space: nowrap;
-            cursor: pointer;
-        }
-        .chip.active {
-            background: #e8f0fe;
-            color: #1967d2;
-            border-color: #d2e3fc;
-            font-weight: 600;
-        }
-        .floor-switcher {
-            position: fixed;
-            right: 14px;
-            top: 38%;
-            z-index: 10;
-            background: #ffffff;
-            border-radius: 12px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-        }
-        .floor-btn {
-            width: 40px;
-            height: 40px;
-            border: none;
-            background: #ffffff;
-            color: #5f6368;
-            font-weight: 700;
-            font-size: 14px;
-            cursor: pointer;
-            border-bottom: 1px solid #f1f3f4;
-        }
-        .floor-btn.active { background: #1a73e8; color: #ffffff; }
+<style>
+:root {
+  --blue:#1a73e8;
+  --navy:#0b2533;
+  --green:#0d6548;
+  --muted:#5f6368;
+}
+* {box-sizing:border-box;margin:0;padding:0}
+body {
+  font-family:Roboto,"Segoe UI",Arial,sans-serif;
+  background:#eef2f6;color:#202124;overflow:hidden
+}
+button,select {font:inherit}
+button {cursor:pointer}
+.screen {
+  position:fixed;inset:0;display:flex;
+  flex-direction:column;justify-content:space-between
+}
+#explore-screen {z-index:2;background:#eef2f6}
+#preview-map-canvas,#nav-map-canvas {
+  position:absolute;inset:0;width:100%;height:100%;z-index:0
+}
+.top-ui-group {position:relative;z-index:2;padding:12px 14px}
+.search-pill {
+  display:flex;align-items:center;gap:10px;padding:11px 16px;
+  background:white;border-radius:28px;box-shadow:0 3px 12px #0002
+}
+.search-pill select {
+  width:100%;border:0;outline:0;background:transparent;
+  font-size:15px;color:#202124
+}
+.search-divider {height:22px;width:1px;background:#dadce0}
+.chip-row {display:flex;gap:8px;margin-top:10px;overflow-x:auto}
+.chip {
+  white-space:nowrap;border:1px solid #dadce0;background:white;
+  border-radius:20px;padding:7px 14px;font-size:13px;color:#3c4043
+}
+.chip.active {background:#e8f0fe;color:#1967d2;border-color:#d2e3fc}
+.floor-switcher {
+  position:absolute;right:14px;top:38%;z-index:3;
+  display:flex;flex-direction:column;overflow:hidden;
+  border-radius:12px;background:white;box-shadow:0 2px 10px #0003
+}
+.floor-btn {
+  width:42px;height:42px;border:0;border-bottom:1px solid #eee;
+  background:white;color:#5f6368;font-weight:700
+}
+.floor-btn.active {background:var(--blue);color:white}
+.bottom-sheet {
+  position:relative;z-index:2;background:white;
+  border-radius:24px 24px 0 0;
+  padding:10px 18px max(20px,env(safe-area-inset-bottom));
+  box-shadow:0 -4px 22px #0002;max-height:48vh;overflow:auto
+}
+.sheet-handle {
+  width:36px;height:4px;background:#dadce0;
+  border-radius:4px;margin:0 auto 10px
+}
+.sheet-header {
+  display:flex;justify-content:space-between;gap:12px;
+  align-items:flex-start
+}
+.place-title {font-size:20px;font-weight:650}
+.place-subtitle {font-size:13px;color:var(--muted);margin-top:4px}
+.rating-row {font-size:13px;color:var(--muted);margin-top:7px}
+.open-badge {color:#188038;font-size:13px;font-weight:600;margin-top:4px}
+.circle-btn {
+  width:36px;height:36px;border-radius:50%;
+  border:1px solid #dadce0;background:white
+}
+.route-inputs {
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  margin-top:12px;background:#f8f9fa;padding:10px;
+  border:1px solid #e8eaed;border-radius:14px
+}
+.route-inputs label {
+  display:block;font-size:10px;font-weight:700;
+  color:var(--muted);margin-bottom:4px
+}
+.route-inputs select {
+  width:100%;padding:8px;border-radius:8px;
+  border:1px solid #dadce0;background:white;font-size:13px
+}
+.pill-actions {display:flex;gap:8px;margin-top:14px;overflow-x:auto}
+.pill {
+  border:0;border-radius:22px;padding:10px 17px;
+  font-size:14px;font-weight:600;white-space:nowrap
+}
+.pill.primary {background:#0b57d0;color:white}
+.pill.secondary {background:#c2e7ff;color:#001d35}
+.pill.neutral {background:#f1f3f4;color:#202124}
 
-        .gmaps-bottom-sheet {
-            position: relative;
-            z-index: 10;
-            background: #ffffff;
-            border-radius: 24px 24px 0 0;
-            padding: 10px 18px 20px 18px;
-            box-shadow: 0 -4px 22px rgba(0,0,0,0.16);
-        }
-        .sheet-handle {
-            width: 36px;
-            height: 4px;
-            background: #dadce0;
-            border-radius: 4px;
-            margin: 0 auto 10px auto;
-        }
-        .sheet-header-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-        }
-        .place-title { font-size: 20px; font-weight: 600; color: #202124; }
-        .place-subtitle { font-size: 13px; color: #5f6368; margin-top: 3px; }
-        .sheet-icon-actions { display: flex; gap: 8px; }
-        .circle-icon-btn {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            border: 1px solid #dadce0;
-            background: #ffffff;
-            font-size: 16px;
-            cursor: pointer;
-        }
-        .rating-row {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 13px;
-            color: #5f6368;
-            margin-top: 6px;
-        }
-        .open-badge { color: #188038; font-weight: 600; font-size: 13px; margin-top: 3px; }
-        .route-inputs {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-top: 12px;
-            background: #f8f9fa;
-            padding: 10px;
-            border-radius: 14px;
-            border: 1px solid #e8eaed;
-        }
-        .route-inputs label {
-            font-size: 10px;
-            font-weight: 700;
-            color: #5f6368;
-            display: block;
-            margin-bottom: 3px;
-        }
-        .route-inputs select {
-            width: 100%;
-            padding: 7px;
-            border-radius: 8px;
-            border: 1px solid #dadce0;
-            background: #ffffff;
-            font-size: 13px;
-            font-weight: 600;
-            color: #202124;
-        }
-        .pill-actions {
-            display: flex;
-            gap: 8px;
-            margin-top: 14px;
-            overflow-x: auto;
-        }
-        .btn-blue-pill {
-            background: #0b57d0;
-            color: #ffffff;
-            border: none;
-            border-radius: 22px;
-            padding: 10px 18px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-        .btn-tonal-pill {
-            background: #c2e7ff;
-            color: #001d35;
-            border: none;
-            border-radius: 22px;
-            padding: 10px 16px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            white-space: nowrap;
-        }
+#nav-screen {
+  display:none;z-index:5;background:var(--navy);color:white
+}
+#nav-map-canvas {z-index:0}
+#camera-feed {
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;z-index:1;display:none
+}
+.ar-overlay {
+  display:none;position:absolute;z-index:2;inset:0;
+  pointer-events:none;align-items:center;
+  justify-content:center;flex-direction:column;
+  text-shadow:0 2px 8px black
+}
+.ar-arrow {font-size:clamp(90px,24vw,170px);color:#7cfcba;line-height:1}
+.ar-caption {
+  background:#092c24d9;border-radius:14px;
+  padding:10px 16px;font-weight:700
+}
+.nav-green-header {
+  position:relative;z-index:4;margin:14px;
+  background:var(--green);border-radius:18px;
+  padding:15px 18px;display:flex;align-items:center;
+  gap:15px;box-shadow:0 6px 20px #0006
+}
+.nav-turn-arrow {font-size:38px;font-weight:bold}
+.nav-towards-label {font-size:13px;color:#a7f3d0}
+.nav-dest-heading {font-size:20px;font-weight:700;margin-top:3px}
+.right-controls {
+  position:absolute;z-index:4;right:14px;top:46%;
+  transform:translateY(-50%);display:flex;
+  flex-direction:column;gap:12px
+}
+.float-btn {
+  width:48px;height:48px;border-radius:50%;
+  background:#1e293b;border:1px solid #475569;
+  color:white;font-size:19px;box-shadow:0 4px 12px #0007
+}
+.float-btn.active {background:var(--blue);border-color:#93c5fd}
+.recenter {
+  position:absolute;z-index:4;left:14px;bottom:92px;
+  background:#1e293b;color:white;border:1px solid #475569;
+  border-radius:24px;padding:10px 16px;font-weight:600
+}
+.nav-footer {
+  position:relative;z-index:4;background:#111827;
+  border-top:1px solid #334155;
+  padding:12px 16px max(12px,env(safe-area-inset-bottom));
+  display:flex;align-items:center;justify-content:space-between;gap:12px
+}
+.footer-stat {font-size:13px;color:#cbd5e1}
+.footer-stat strong {
+  display:block;color:white;font-size:19px;margin-bottom:3px
+}
+.footer-actions {display:flex;gap:8px;align-items:center}
+.close-btn,.next-btn {
+  height:44px;border-radius:24px;padding:0 15px;
+  border:1px solid #475569;background:#1f2937;color:white
+}
+.next-btn {background:#0b57d0;border-color:#0b57d0}
+.drawer {
+  display:none;position:absolute;z-index:8;inset:0;
+  background:#0008;align-items:flex-end
+}
+.drawer-panel {
+  background:#111827;color:white;width:100%;max-height:70%;
+  overflow:auto;border-radius:20px 20px 0 0;padding:20px
+}
+.step-item {
+  display:flex;gap:14px;padding:13px 0;
+  border-bottom:1px solid #334155
+}
+.step-item small {display:block;color:#94a3b8;margin-top:4px}
+.toast {
+  position:absolute;z-index:20;left:50%;bottom:100px;
+  transform:translateX(-50%);background:#202124;color:white;
+  padding:10px 16px;border-radius:22px;font-size:13px;
+  display:none;max-width:90%;text-align:center
+}
+@media(max-height:650px) {
+  .bottom-sheet {max-height:42vh}
+  .nav-green-header {padding:10px 14px}
+  .nav-dest-heading {font-size:18px}
+}
+</style>
+</head>
 
-        /* SCREEN 2: DARK MODE NAVIGATION + OPTIONAL AR */
-        #nav-screen {
-            position: fixed;
-            inset: 0;
-            display: none;
-            flex-direction: column;
-            justify-content: space-between;
-            z-index: 30;
-            background: #0b2533;
-        }
-        #nav-map-canvas {
-            position: fixed;
-            inset: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 1;
-        }
-        #camera-feed {
-            position: fixed;
-            inset: 0;
-            width: 100vw;
-            height: 100vh;
-            object-fit: cover;
-            z-index: 2;
-            display: none;
-        }
-        #three-canvas {
-            position: fixed;
-            inset: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 3;
-            pointer-events: none;
-            display: none;
-        }
+<body>
 
-        /* Top Dark Green Banner */
-        .nav-green-header {
-            position: relative;
-            z-index: 15;
-            margin: 14px;
-            background: #0d6548;
-            color: #ffffff;
-            border-radius: 18px;
-            padding: 16px 20px;
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.5);
-        }
-        .nav-turn-arrow { font-size: 38px; font-weight: bold; }
-        .nav-towards-label { font-size: 13px; color: #a7f3d0; font-weight: 500; }
-        .nav-dest-heading { font-size: 22px; font-weight: 700; margin-top: 2px; }
+<!-- EXPLORE SCREEN -->
+<main id="explore-screen" class="screen">
 
-        /* Right Floating Controls */
-        .right-floating-stack {
-            position: fixed;
-            right: 14px;
-            top: 46%;
-            transform: translateY(-50%);
-            z-index: 15;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-        .float-circle-btn {
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            background: #1e293b;
-            border: 1px solid #334155;
-            color: #ffffff;
-            font-size: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.45);
-            cursor: pointer;
-        }
-        .float-circle-btn.ar-active {
-            background: #1a73e8;
-            border-color: #93c5fd;
-        }
+<canvas id="preview-map-canvas" aria-label="Indoor floor map"></canvas>
 
-        /* Re-centre Button */
-        .re-centre-pill {
-            position: fixed;
-            left: 14px;
-            bottom: 86px;
-            z-index: 15;
-            background: #1e293b;
-            color: #ffffff;
-            border: 1px solid #334155;
-            border-radius: 24px;
-            padding: 10px 16px;
-            font-size: 14px;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.45);
-            cursor: pointer;
-        }
+<div class="top-ui-group">
+  <div class="search-pill">
+    <span>⌕</span>
+    <select id="search-destination" aria-label="Choose a destination"></select>
+    <span class="search-divider"></span>
+    <button class="circle-btn" id="voice-search" title="Voice search">🎙</button>
+  </div>
 
-        /* Bottom Black Footer */
-        .nav-black-footer {
-            position: relative;
-            z-index: 15;
-            background: #111827;
-            border-top: 1px solid #1f2937;
-            padding: 12px 16px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            color: #ffffff;
-        }
-        .close-nav-btn {
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            background: #1f2937;
-            border: 1px solid #374151;
-            color: #ffffff;
-            font-size: 18px;
-            cursor: pointer;
-        }
-        function toggleSaveRoom() {
-            const btn = document.getElementById("btn-save");
-            const dest = document.getElementById("sel-end").value;
-            btn.innerText = btn.innerText === "🔖" ? "✅" : "🔖";
-               pathMesh.rotation.x = -Math.PI / 2;
-                pathMesh.position.set(0, -1.3, -4);
-                arGroup.add(pathMesh);
-            }
-        } catch (err) {            console.log("3D AR fallback active");
-        }
+  <div class="chip-row">
+    <button class="chip active" data-category="all">All</button>
+    <button class="chip" data-category="classroom">Classrooms</button>
+    <button class="chip" data-category="office">Offices</button>
+    <button class="chip" data-category="facility">Facilities</button>
+  </div>
+</div>
 
-        function renderLoop() {
-            requestAnimationFrame(renderLoop);
-            if (document.getElementById("nav-screen").style.display === "flex") {
-                drawDarkNavMap();
-                if (isCameraOn && renderer && arGroup) {
-                    const effectiveHeading = (rawCompassHeading + calibrationOffset) % 360;
-                    arGroup.rotation.y = THREE.MathUtils.degToRad(effectiveHeading - targetBearing);
-                    renderer.render(scene, camera);
-                }
-            }
-        }
-        renderLoop();
+<div class="floor-switcher" id="explore-floors"></div>
 
-        function populateStepsDrawer() {
-            const container = document.getElementById("steps-list-container");
-            container.innerHTML = "";
-            waypoints.forEach((wp, i) => {
-                const div = document.createElement("div");
-                div.className = "step-item";
-                div.innerHTML = `<span style="font-size:20px;">${i + 1}.</span><div><strong>${wp.instruction}</strong><div style="font-size:12px; color:#94a3b8;">${wp.steps} steps • ${Math.round(wp.steps * 0.7)} m</div></div>`;
-                container.appendChild(div);
-            });
-        }
+<section class="bottom-sheet">
+  <div class="sheet-handle"></div>
 
-        function openStepsDrawer() { document.getElementById("steps-drawer").style.display = "flex"; }
-        function closeStepsDrawer() { document.getElementById("steps-drawer").style.display = "none"; }
+  <div class="sheet-header">
+    <div>
+      <div class="place-title" id="place-title">Campus Building</div>
+      <div class="place-subtitle" id="place-subtitle">Indoor map · Demo building</div>
+      <div class="rating-row">📍 Indoor location · Demo navigation</div>
+      <div class="open-badge">● Map available</div>
+    </div>
+    <button class="circle-btn" id="btn-save">🔖</button>
+  </div>
 
-        function speak(text) {
-            lastSpokenText = text;
-            window.speechSynthesis.cancel();
-            window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
-        }
+  <div class="route-inputs">
+    <div>
+      <label for="sel-start">STARTING POINT</label>
+      <select id="sel-start"></select>
+    </div>
+    <div>
+      <label for="sel-end">DESTINATION</label>
+      <select id="sel-end"></select>
+    </div>
+  </div>
 
-        function repeatVoice() { if (lastSpokenText) speak(lastSpokenText); }
+  <div class="pill-actions">
+    <button class="pill primary" id="start-navigation">➤ Start</button>
+    <button class="pill secondary" id="show-route">Show route</button>
+    <button class="pill neutral" id="show-steps">☷ Steps</button>
+  </div>
+</section>
 
-        function calibrateHeading() {
-            calibrationOffset = (targetBearing - rawCompassHeading + 360) % 360;
-            speak("Map re-centred.");
-        }
+<div class="toast" id="toast"></div>
+</main>
 
-        function loadWaypoint(index) {
-            if (index >= waypoints.length) {
-                document.getElementById("nav-arrow-icon").innerText = "🏁";
-                document.getElementById("nav-step-instruction").innerText = "Destination reached";
-                document.getElementById("nav-dest-title").innerText = "Arrived!";
-                document.getElementById("footer-eta").innerText = "0 min";
-                document.getElementById("footer-dist").innerText = "0 m • Arrived";
-                speak("You have arrived at your destination.");
-                waypoints = [];
-                return;
-            }
-            const wp = waypoints[index];
-            remainingSteps = wp.steps;
-            totalLegSteps = wp.steps;
-            targetBearing = wp.bearing;
+<!-- NAVIGATION SCREEN -->
+<main id="nav-screen" class="screen">
 
-            const meters = Math.round(remainingSteps * 0.7);
-            const mins = Math.max(1, Math.ceil(meters / 60));
-            const instr = wp.instruction.toLowerCase();
+<canvas id="nav-map-canvas"></canvas>
 
-            document.getElementById("nav-arrow-icon").innerText = instr.includes("right") ? "↱" : instr.includes("left") ? "↰" : "↑";
-            document.getElementById("nav-step-instruction").innerText = wp.instruction;
-            document.getElementById("nav-dest-title").innerText = `towards ${wp.to}`;
-            document.getElementById("footer-eta").innerText = `${mins} min`;
-            document.getElementById("footer-dist").innerText = `${meters} m • ${remainingSteps} steps ▲`;
-            speak(wp.instruction);
-        }
+<video id="camera-feed" autoplay playsinline muted></video>
 
-        function registerStep() {
-            if (waypoints.length === 0 || remainingSteps <= 0) return;
-            remainingSteps--;
-            const meters = Math.round(remainingSteps * 0.7);
-            const mins = Math.max(1, Math.ceil(meters / 60));
+<div class="ar-overlay" id="ar-overlay">
+  <div class="ar-arrow" id="ar-arrow">⬆</div>
+  <div class="ar-caption" id="ar-caption">Follow the direction</div>
+</div>
 
-            document.getElementById("footer-eta").innerText = `${mins} min`;
-            document.getElementById("footer-dist").innerText = `${meters} m • ${remainingSteps} steps ▲`;
+<header class="nav-green-header">
+  <div class="nav-turn-arrow" id="nav-arrow-icon">⬆</div>
+  <div>
+    <div class="nav-towards-label">NEXT INSTRUCTION</div>
+    <div class="nav-dest-heading" id="nav-step-instruction">Continue straight</div>
+    <div class="nav-towards-label" id="nav-dest-title">Towards destination</div>
+  </div>
+</header>
 
-            if (remainingSteps === 0) {
-                currentWaypointIndex++;
-                loadWaypoint(currentWaypointIndex);
-            }
-        }
+<div class="right-controls">
+  <button class="float-btn" id="toggle-camera">📷</button>
+  <button class="float-btn" id="toggle-voice">🔊</button>
+  <button class="float-btn" id="open-steps">☷</button>
+</div>
 
-        function voiceSelectRoom() {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRecognition) return alert("Voice not supported");
-            const recognition = new SpeechRecognition();
-            recognition.lang = "en-US";
-            speak("Where do you want to go?");
-            recognition.onresult = (event) => {
-                const speech = event.results[0][0].transcript.toLowerCase();
-                const options = document.getElementById("sel-end").options;
-                for (let i = 0; i < options.length; i++) {
-                    if (speech.includes(options[i].value.toLowerCase())) {
-                        document.getElementById("sel-end").value = options[i].value;
-                        startNavigation(false);
-                        return;
-                    }
-                }
-                speak("Room not found.");
-            };
-            recognition.start();
-        }
+<button class="recenter" id="recenter">◎ Re-centre</button>
 
-        window.addEventListener("devicemotion", (e) => {
-            const acc = e.accelerationIncludingGravity;
-            if (!acc) return;
-            const mag = Math.sqrt(acc.x * acc.x + acc.y * acc.y + acc.z * acc.z);
-            if (mag > 13.5 && (Date.now() - lastStepTime) > 500) {
-                lastStepTime = Date.now();
-                registerStep();
-            }
-        });
+<footer class="nav-footer">
+  <div class="footer-stat">
+    <strong id="footer-eta">2 min</strong>
+    <span id="footer-dist">120 m remaining</span>
+  </div>
+  <div class="footer-actions">
+    <button class="close-btn" id="end-navigation">✕</button>
+    <button class="next-btn" id="next-step">Next step</button>
+  </div>
+</footer>
 
-        window.addEventListener("deviceorientation", (e) => {
-            if (e.alpha !== null) rawCompassHeading = 360 - e.alpha;
-        });
-    </script>
+<div class="drawer" id="steps-drawer">
+  <div class="drawer-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3>Route steps</h3>
+      <button class="close-btn" id="close-steps">Close</button>
+    </div>
+    <div id="steps-list-container"></div>
+  </div>
+</div>
+
+<div class="toast" id="nav-toast"></div>
+</main>
+
+<script>
+'use strict';
+
+// SAMPLE BUILDING DATA
+const rooms = [
+  {id:'entrance',name:'Main Entrance',floor:1,type:'facility',x:.12,y:.78},
+  {id:'reception',name:'Reception',floor:1,type:'office',x:.28,y:.78},
+  {id:'lab1',name:'Computer Lab 1',floor:1,type:'classroom',x:.28,y:.28},
+  {id:'library',name:'Library',floor:1,type:'facility',x:.72,y:.28},
+  {id:'canteen',name:'Canteen',floor:1,type:'facility',x:.78,y:.78},
+  {id:'stairs1',name:'Stairs - Floor 1',floor:1,type:'facility',x:.50,y:.52},
+  {id:'class201',name:'Classroom 201',floor:2,type:'classroom',x:.25,y:.28},
+  {id:'faculty',name:'Faculty Office',floor:2,type:'office',x:.72,y:.28},
+  {id:'seminar',name:'Seminar Hall',floor:2,type:'classroom',x:.72,y:.76},
+  {id:'stairs2',name:'Stairs - Floor 2',floor:2,type:'facility',x:.50,y:.52}
+];
+
+const floors = [1,2];
+
+let currentFloor = 1;
+let activeCategory = 'all';
+let selectedRoom = 'library';
+
+let waypoints = [];
+let currentWaypointIndex = 0;
+let remainingSteps = 0;
+
+let lastSpokenText = '';
+let voiceEnabled = true;
+let cameraStream = null;
+
+let lastStepTime = 0;
+let rawCompassHeading = 0;
+let calibrationOffset = 0;
+let targetBearing = 0;
+
+const $ = id => document.getElementById(id);
+
+// SHOW NOTIFICATION
+function showToast(message,nav=false) {
+  const el = $(nav ? 'nav-toast' : 'toast');
+  el.textContent = message;
+  el.style.display = 'block';
+
+  clearTimeout(el._timer);
+
+  el._timer = setTimeout(() => {
+    el.style.display = 'none';
+  },2600);
+}
+
+// FIND ROOM
+function roomById(id) {
+  return rooms.find(r => r.id === id);
+}
+
+// POPULATE DROPDOWN
+function populateSelect(select) {
+  select.innerHTML = '';
+
+  rooms.forEach(room => {
+    const option = document.createElement('option');
+
+    option.value = room.id;
+    option.textContent = `${room.name} · Floor ${room.floor}`;
+
+    select.appendChild(option);
+  });
+}
+
+// INITIALIZE DROPDOWNS
+function populateAllSelects() {
+  ['search-destination','sel-start','sel-end'].forEach(id => {
+    populateSelect($(id));
+  });
+
+  $('sel-start').value = 'entrance';
+  $('sel-end').value = selectedRoom;
+  $('search-destination').value = selectedRoom;
+}
+
+// FLOOR BUTTONS
+function buildFloorButtons() {
+  const holder = $('explore-floors');
+  holder.innerHTML = '';
+
+  floors.slice().reverse().forEach(floor => {
+    const button = document.createElement('button');
+
+    button.className = 'floor-btn' +
+      (floor === currentFloor ? ' active' : '');
+
+    button.textContent = `${floor}F`;
+
+    button.addEventListener('click',() => {
+      currentFloor = floor;
+
+      buildFloorButtons();
+      drawMap($('preview-map-canvas'),false);
+
+      showToast(`Showing Floor ${floor}`);
+    });
+
+    holder.appendChild(button);
+  });
+}
+
+// CANVAS SETUP
+function canvasSetup(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+
+  canvas.width = Math.round(rect.width*dpr);
+  canvas.height = Math.round(rect.height*dpr);
+
+  const ctx = canvas.getContext('2d');
+
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+
+  return {
+    ctx,
+    w:rect.width,
+    h:rect.height
+  };
+}
+
+// DRAW INDOOR MAP
+function drawMap(canvas,navigation) {
+  const {ctx,w,h} = canvasSetup(canvas);
+
+  ctx.clearRect(0,0,w,h);
+
+  ctx.fillStyle = navigation ? '#102c3a' : '#e7edf3';
+  ctx.fillRect(0,0,w,h);
+
+  const pad = navigation ? 35 : 45;
+  const left = pad;
+  const top = navigation ? 110 : 100;
+
+  const mw = Math.max(180,w-pad*2);
+  const mh = Math.max(180,h-(navigation ? 210 : 260));
+
+  // BUILDING AREA
+  ctx.fillStyle = navigation ? '#193d4c' : '#ffffff';
+  ctx.strokeStyle = navigation ? '#527080' : '#c8d2dc';
+  ctx.lineWidth = 3;
+
+  ctx.beginPath();
+  ctx.roundRect(left,top,mw,mh,18);
+  ctx.fill();
+  ctx.stroke();
+
+  // HALLWAYS
+  ctx.fillStyle = navigation ? '#244d5b' : '#edf2f7';
+
+  ctx.fillRect(
+    left+mw*.08,
+    top+mh*.43,
+    mw*.84,
+    mh*.14
+  );
+
+  ctx.fillRect(
+    left+mw*.43,
+    top+mh*.12,
+    mw*.14,
+    mh*.76
+  );
+
+  // DRAW ROOMS
+  const floorRooms = rooms.filter(
+    room => room.floor === currentFloor
+  );
+
+  floorRooms.forEach(room => {
+    const x = left+room.x*mw;
+    const y = top+room.y*mh;
+
+    const isSelected = room.id === selectedRoom;
+
+    ctx.fillStyle = isSelected
+      ? (navigation ? '#0b8f68' : '#d2e3fc')
+      : (navigation ? '#315c69' : '#f8fafc');
+
+    ctx.strokeStyle = navigation ? '#78909c' : '#aebbc8';
+    ctx.lineWidth = 1.5;
+
+    ctx.beginPath();
+    ctx.roundRect(x-42,y-24,84,48,8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = navigation ? '#ffffff' : '#263238';
+    ctx.font = '12px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.fillText(
+      room.name.length > 14
+        ? room.name.slice(0,13)+'…'
+        : room.name,
+      x,y
+    );
+  });
+
+  // ROUTE LINE
+  if(navigation && waypoints.length) {
+    const start = roomById($('sel-start').value);
+    const end = roomById($('sel-end').value);
+
+    ctx.strokeStyle = '#48e0a4';
+    ctx.lineWidth = 5;
+    ctx.setLineDash([10,8]);
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+      left+start.x*mw,
+      top+start.y*mh
+    );
+
+    ctx.lineTo(
+      left+end.x*mw,
+      top+end.y*mh
+    );
+
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // FLOOR LABEL
+  ctx.fillStyle = navigation ? '#dbeafe' : '#334155';
+  ctx.font = 'bold 13px Arial';
+  ctx.textAlign = 'left';
+
+  ctx.fillText(`FLOOR ${currentFloor}`,left,top-18);
+}
+
+// GENERATE ROUTE
+function makeRoute() {
+  const start = roomById($('sel-start').value);
+  const end = roomById($('sel-end').value);
+
+  if(!start || !end) {
+    showToast('Please select a starting point and destination.');
+    return false;
+  }
+
+  if(start.id === end.id) {
+    showToast('You are already at this location.');
+    return false;
+  }
+
+  const sameFloor = start.floor === end.floor;
+  const steps = [];
+
+  if(!sameFloor) {
+    steps.push({
+      instruction:`Go to the stairs and change to Floor ${end.floor}`,
+      to:`Floor ${end.floor}`,
+      steps:18,
+      bearing:90
+    });
+  }
+
+  steps.push({
+    instruction:'Continue straight along the hallway',
+    to:end.name,
+    steps:Math.max(
+      12,
+      Math.round(Math.hypot(end.x-start.x,end.y-start.y)*85)
+    ),
+    bearing:0
+  });
+
+  if(end.x < start.x) {
+    steps.push({
+      instruction:'Turn left towards your destination',
+      to:end.name,
+      steps:12,
+      bearing:270
+    });
+  } else if(end.x > start.x) {
+    steps.push({
+      instruction:'Turn right towards your destination',
+      to:end.name,
+      steps:12,
+      bearing:90
+    });
+  }
+
+  steps.push({
+    instruction:'You have reached your destination',
+    to:end.name,
+    steps:1,
+    bearing:0
+  });
+
+  return steps;
+}
+
+// TEXT TO SPEECH
+function speak(message) {
+  lastSpokenText = message;
+
+  if(!voiceEnabled || !('speechSynthesis' in window)) return;
+
+  window.speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(message);
+  utterance.lang = 'en-US';
+
+  window.speechSynthesis.speak(utterance);
+}
+
+// LOAD NAVIGATION INSTRUCTION
+function loadWaypoint(index) {
+  if(index >= waypoints.length) {
+    $('nav-arrow-icon').textContent = '🏁';
+    $('nav-step-instruction').textContent = 'Destination reached';
+    $('nav-dest-title').textContent = 'Arrived!';
+    $('footer-eta').textContent = '0 min';
+    $('footer-dist').textContent = '0 m · Arrived';
+
+    $('next-step').disabled = true;
+
+    speak('You have arrived at your destination.');
+    return;
+  }
+
+  const wp = waypoints[index];
+
+  remainingSteps = wp.steps;
+  targetBearing = wp.bearing;
+
+  const meters = Math.round(remainingSteps*.7);
+  const mins = Math.max(1,Math.ceil(meters/60));
+
+  const instruction = wp.instruction.toLowerCase();
+
+  $('nav-arrow-icon').textContent =
+    instruction.includes('left') ? '↰' :
+    instruction.includes('right') ? '↱' :
+    instruction.includes('reached') ? '🏁' : '⬆';
+
+  $('nav-step-instruction').textContent = wp.instruction;
+  $('nav-dest-title').textContent = `Towards ${wp.to}`;
+
+  $('footer-eta').textContent = `${mins} min`;
+
+  $('footer-dist').textContent =
+    `${meters} m · ${remainingSteps} steps`;
+
+  $('next-step').disabled = false;
+
+  $('ar-caption').textContent = wp.instruction;
+  $('ar-arrow').textContent = $('nav-arrow-icon').textContent;
+
+  speak(wp.instruction);
+}
+
+// UPDATE NAVIGATION PROGRESS
+function updateProgress() {
+  if(!waypoints.length || remainingSteps <= 0) return;
+
+  remainingSteps--;
+
+  const meters = Math.round(remainingSteps*.7);
+  const mins = Math.max(0,Math.ceil(meters/60));
+
+  $('footer-eta').textContent = `${mins} min`;
+
+  $('footer-dist').textContent =
+    `${meters} m · ${remainingSteps} steps`;
+
+  if(remainingSteps === 0) {
+    currentWaypointIndex++;
+    loadWaypoint(currentWaypointIndex);
+  }
+}
+
+// START NAVIGATION
+function startNavigation() {
+  const route = makeRoute();
+
+  if(!route) return;
+
+  waypoints = route;
+  currentWaypointIndex = 0;
+
+  currentFloor = roomById($('sel-start').value).floor;
+
+  buildFloorButtons();
+
+  $('explore-screen').style.display = 'none';
+  $('nav-screen').style.display = 'flex';
+
+  $('next-step').disabled = false;
+
+  drawMap($('nav-map-canvas'),true);
+  loadWaypoint(0);
+}
+
+// END NAVIGATION
+function endNavigation() {
+  stopCamera();
+
+  $('nav-screen').style.display = 'none';
+  $('explore-screen').style.display = 'flex';
+
+  if('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+
+  waypoints = [];
+
+  drawMap($('preview-map-canvas'),false);
+}
+
+// ROUTE STEPS DRAWER
+function populateStepsDrawer() {
+  const holder = $('steps-list-container');
+
+  holder.innerHTML = '';
+
+  waypoints.forEach((wp,i) => {
+    const item = document.createElement('div');
+    item.className = 'step-item';
+
+    const number = document.createElement('strong');
+    number.textContent = `${i+1}.`;
+
+    const content = document.createElement('div');
+    content.textContent = wp.instruction;
+
+    const small = document.createElement('small');
+
+    small.textContent =
+      `${wp.steps} steps · approximately ${Math.round(wp.steps*.7)} m`;
+
+    content.appendChild(small);
+
+    item.append(number,content);
+    holder.appendChild(item);
+  });
+}
+
+function openStepsDrawer() {
+  populateStepsDrawer();
+  $('steps-drawer').style.display = 'flex';
+}
+
+// CAMERA / AR VIEW
+async function toggleCamera() {
+  if(cameraStream) {
+    stopCamera();
+    return;
+  }
+
+  if(!navigator.mediaDevices?.getUserMedia) {
+    showToast('Camera access is not supported in this browser.',true);
+    return;
+  }
+
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:'environment'}},
+      audio:false
+    });
+
+    $('camera-feed').srcObject = cameraStream;
+    $('camera-feed').style.display = 'block';
+
+    $('nav-map-canvas').style.display = 'none';
+    $('ar-overlay').style.display = 'flex';
+
+    $('toggle-camera').classList.add('active');
+
+    showToast('AR camera view enabled.',true);
+
+  } catch(error) {
+    showToast('Camera permission denied or camera unavailable.',true);
+  }
+}
+
+// STOP CAMERA
+function stopCamera() {
+  if(cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+
+  $('camera-feed').srcObject = null;
+  $('camera-feed').style.display = 'none';
+
+  $('nav-map-canvas').style.display = 'block';
+  $('ar-overlay').style.display = 'none';
+
+  $('toggle-camera').classList.remove('active');
+}
+
+// VOICE ROOM SEARCH
+function voiceSelectRoom() {
+  const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if(!Recognition) {
+    showToast('Voice recognition is not supported in this browser.');
+    return;
+  }
+
+  const recognition = new Recognition();
+
+  recognition.lang = 'en-US';
+
+  recognition.onstart = () => {
+    showToast('Listening… say a room name.');
+  };
+
+  recognition.onresult = event => {
+    const said = event.results[0][0].transcript.toLowerCase();
+
+    const match = rooms.find(room =>
+      said.includes(room.name.toLowerCase())
+    );
+
+    if(match) {
+      $('sel-end').value = match.id;
+      $('search-destination').value = match.id;
+
+      selectedRoom = match.id;
+
+      showToast(`Destination set to ${match.name}.`);
+    } else {
+      showToast('Room not found. Please try again.');
+    }
+  };
+
+  recognition.onerror = () => {
+    showToast('Could not recognise speech.');
+  };
+
+  recognition.start();
+}
+
+// RECENTER MAP
+function calibrateHeading() {
+  calibrationOffset =
+    (targetBearing-rawCompassHeading+360)%360;
+
+  showToast('Navigation view re-centred.',true);
+}
+
+// SEARCH DESTINATION EVENT
+$('search-destination').addEventListener('change',e => {
+  $('sel-end').value = e.target.value;
+  selectedRoom = e.target.value;
+
+  const room = roomById(selectedRoom);
+
+  if(room) {
+    currentFloor = room.floor;
+
+    buildFloorButtons();
+
+    $('place-title').textContent = room.name;
+    $('place-subtitle').textContent =
+      `Floor ${room.floor} · Indoor destination`;
+
+    drawMap($('preview-map-canvas'),false);
+  }
+});
+
+// DESTINATION SELECT EVENT
+$('sel-end').addEventListener('change',e => {
+  $('search-destination').value = e.target.value;
+  selectedRoom = e.target.value;
+
+  const room = roomById(selectedRoom);
+
+  if(room) {
+    $('place-title').textContent = room.name;
+
+    $('place-subtitle').textContent =
+      `Floor ${room.floor} · Indoor destination`;
+
+    drawMap($('preview-map-canvas'),false);
+  }
+});
+
+// START BUTTON
+$('start-navigation').addEventListener('click',startNavigation);
+
+// SHOW ROUTE BUTTON
+$('show-route').addEventListener('click',() => {
+  const route = makeRoute();
+
+  if(route) {
+    showToast(`Route ready: ${route.length} instructions.`);
+    drawMap($('preview-map-canvas'),false);
+  }
+});
+
+// SHOW STEPS BUTTON
+$('show-steps').addEventListener('click',() => {
+  const route = makeRoute();
+
+  if(route) {
+    waypoints = route;
+    openStepsDrawer();
+  }
+});
+
+// SAVE DESTINATION
+$('btn-save').addEventListener('click',() => {
+  const btn = $('btn-save');
+
+  btn.textContent =
+    btn.textContent === '🔖' ? '✅' : '🔖';
+
+  showToast(
+    btn.textContent === '✅'
+      ? 'Destination saved for this session.'
+      : 'Destination removed from saved list.'
+  );
+});
+
+// VOICE SEARCH
+$('voice-search').addEventListener('click',voiceSelectRoom);
+
+// CAMERA BUTTON
+$('toggle-camera').addEventListener('click',toggleCamera);
+
+// VOICE GUIDANCE BUTTON
+$('toggle-voice').addEventListener('click',() => {
+  voiceEnabled = !voiceEnabled;
+
+  $('toggle-voice').classList.toggle('active',voiceEnabled);
+
+  if(!voiceEnabled) {
+    window.speechSynthesis?.cancel();
+  } else {
+    speak('Voice guidance enabled.');
+  }
+});
+
+// OPEN ROUTE STEPS
+$('open-steps').addEventListener('click',openStepsDrawer);
+
+// CLOSE ROUTE STEPS
+$('close-steps').addEventListener('click',() => {
+  $('steps-drawer').style.display = 'none';
+});
+
+$('steps-drawer').addEventListener('click',e => {
+  if(e.target === $('steps-drawer')) {
+    $('steps-drawer').style.display = 'none';
+  }
+});
+
+// NEXT STEP BUTTON
+$('next-step').addEventListener('click',() => {
+  if(!waypoints.length) return;
+
+  remainingSteps = 1;
+  updateProgress();
+});
+
+// END NAVIGATION BUTTON
+$('end-navigation').addEventListener('click',endNavigation);
+
+// RECENTER BUTTON
+$('recenter').addEventListener('click',calibrateHeading);
+
+// CATEGORY FILTERS
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click',() => {
+    document.querySelectorAll('.chip').forEach(c => {
+      c.classList.remove('active');
+    });
+
+    chip.classList.add('active');
+
+    activeCategory = chip.dataset.category;
+
+    const allowed = rooms.filter(room =>
+      room.floor === currentFloor &&
+      (activeCategory === 'all' || room.type === activeCategory)
+    );
+
+    if(allowed.length) {
+      selectedRoom = allowed[0].id;
+
+      $('sel-end').value = selectedRoom;
+      $('search-destination').value = selectedRoom;
+    }
+
+    drawMap($('preview-map-canvas'),false);
+  });
+});
+
+// DEVICE MOTION / STEP DETECTION
+window.addEventListener('devicemotion',event => {
+  const a = event.accelerationIncludingGravity;
+
+  if(!a || a.x == null || a.y == null || a.z == null) return;
+
+  const magnitude = Math.sqrt(
+    a.x*a.x+a.y*a.y+a.z*a.z
+  );
+
+  const now = Date.now();
+
+  if(
+    magnitude > 13.5 &&
+    now-lastStepTime > 650 &&
+    $('nav-screen').style.display === 'flex'
+  ) {
+    lastStepTime = now;
+    updateProgress();
+  }
+});
+
+// DEVICE COMPASS
+window.addEventListener('deviceorientation',event => {
+  if(event.alpha !== null) {
+    rawCompassHeading = 360-event.alpha;
+  }
+});
+
+// RESIZE MAP
+window.addEventListener('resize',() => {
+  drawMap($('preview-map-canvas'),false);
+
+  if($('nav-screen').style.display === 'flex') {
+    drawMap($('nav-map-canvas'),true);
+  }
+});
+
+// INITIALIZE APPLICATION
+populateAllSelects();
+buildFloorButtons();
+drawMap($('preview-map-canvas'),false);
+
+</script>
 </body>
 </html>
-
