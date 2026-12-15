@@ -2,23 +2,259 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Universal Indoor AR Navigation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Indoor Maps & AR Live View</title>
     <link rel="manifest" href="/static/manifest.json">
-    <meta name="theme-color" content="#0f9d58">
-    <script src="https://cloudflare.com"></script>
+    <meta name="theme-color" content="#ffffff">
+   <script src="https://cloudflare.com"></script>
+
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/static/sw.js');
         }
     </script>
     <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            margin: 0;
             overflow: hidden;
-            font-family: 'Segoe UI', Roboto, sans-serif;
-            background: #0f172a;
-            color: white;
+            font-family: 'Roboto', 'Segoe UI', Arial, sans-serif;
+            background: #eef2f6;
+            color: #202124;
+            user-select: none;
+        }
+
+        /* ================= SCREEN 1: GOOGLE MAPS EXPLORE UI ================= */
+        #explore-screen {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 20;
+        }
+        #preview-map-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* Top Search Bar */
+        .top-ui-group {
+            position: relative;
+            z-index: 10;
+            padding: 12px 14px;
+        }
+        .gmaps-search-pill {
+            background: #ffffff;
+            border-radius: 28px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.18);
+        }
+        .gmaps-search-pill select, .gmaps-search-pill input {
+            border: none;
+            outline: none;
+            font-size: 15px;
+            font-weight: 500;
+            color: #202124;
+            background: transparent;
+            width: 100%;
+        }
+        .search-divider {
+            width: 1px;
+            height: 22px;
+            background: #dadce0;
+        }
+
+        /* Department Filter Chips */
+        .chip-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+        .chip-row::-webkit-scrollbar { display: none; }
+        .chip {
+            background: #ffffff;
+            border: 1px solid #dadce0;
+            border-radius: 20px;
+            padding: 7px 14px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #3c4043;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .chip.active {
+            background: #e8f0fe;
+            color: #1967d2;
+            border-color: #d2e3fc;
+            font-weight: 600;
+        }
+
+        /* Google Maps Floor Switcher (Right Side: G, 1, 2) */
+        .floor-switcher {
+            position: fixed;
+            right: 14px;
+            top: 38%;
+            z-index: 10;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .floor-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: #ffffff;
+            color: #5f6368;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f3f4;
+        }
+        .floor-btn.active {
+            background: #1a73e8;
+            color: #ffffff;
+        }
+
+        /* Bottom Place Details Sheet (Like Screenshot 1) */
+        .gmaps-bottom-sheet {
+            position: relative;
+            z-index: 10;
+            background: #ffffff;
+            border-radius: 24px 24px 0 0;
+            padding: 10px 18px 20px 18px;
+            box-shadow: 0 -4px 22px rgba(0,0,0,0.16);
+        }
+        .sheet-handle {
+            width: 36px;
+            height: 4px;
+            background: #dadce0;
+            border-radius: 4px;
+            margin: 0 auto 10px auto;
+        }
+        .sheet-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .place-title { font-size: 20px; font-weight: 600; color: #202124; }
+        .place-subtitle { font-size: 13px; color: #5f6368; margin-top: 3px; }
+        .sheet-icon-actions { display: flex; gap: 8px; }
+        .circle-icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid #dadce0;
+            background: #ffffff;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .rating-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: #5f6368;
+            margin-top: 6px;
+        }
+        .open-badge { color: #188038; font-weight: 600; font-size: 13px; margin-top: 3px; }
+
+        /* Start & Destination Selectors */
+        .route-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 12px;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 14px;
+            border: 1px solid #e8eaed;
+        }
+        .route-inputs label {
+            font-size: 10px;
+            font-weight: 700;
+            color: #5f6368;
+            display: block;
+            margin-bottom: 3px;
+        }
+        .route-inputs select {
+            width: 100%;
+            padding: 7px;
+            border-radius: 8px;
+            border: 1px solid #dadce0;
+            background: #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            color: #202124;
+        }
+
+        /* Google Maps Pill Action Row */
+        .pill-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+            overflow-x: auto;
+        }
+        .pill-actions::-webkit-scrollbar { display: none; }
+        .btn-blue-pill {
+            background: #0b57d0;
+            color: #ffffff;
+            border: none;
+            border-radius: 22px;
+            padding: 10px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-tonal-pill {
+            background: #c2e7ff;
+            color: #001d35;
+            border: none;
+            border-radius: 22px;
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        /* ================= SCREEN 2: DARK MODE TURN-BY-TURN NAVIGATION ================= */
+        #nav-screen {
+            position: fixed;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 30;
+            background: #0b2533;
+        }
+        #nav-map-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
         }
         #camera-feed {
             position: fixed;
@@ -26,174 +262,276 @@
             width: 100vw;
             height: 100vh;
             object-fit: cover;
-            z-index: 1;
+            z-index: 2;
+            display: none;
         }
         #three-canvas {
             position: fixed;
             inset: 0;
             width: 100vw;
             height: 100vh;
-            z-index: 2;
+            z-index: 3;
             pointer-events: none;
+            display: none;
         }
-        #setup-screen {
-            position: fixed;
-            inset: 0;
+
+        /* Top Dark Green Banner (Exact Screenshot 2) */
+        .nav-green-header {
+            position: relative;
             z-index: 10;
-            background: rgba(15, 23, 42, 0.94);
+            margin: 12px;
+            background: #0d6548;
+            color: #ffffff;
+            border-radius: 18px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+        }
+        .nav-turn-arrow { font-size: 36px; font-weight: bold; }
+        .nav-towards-label { font-size: 13px; color: #a7f3d0; font-weight: 500; }
+        .nav-dest-heading { font-size: 21px; font-weight: 700; margin-top: 2px; }
+
+        /* Right Floating Controls (Compass, AR Camera, Voice, Steps List) */
+        .right-floating-stack {
+            position: fixed;
+            right: 14px;
+            top: 44%;
+            transform: translateY(-50%);
+            z-index: 10;
             display: flex;
             flex-direction: column;
-            justify-content: center;
-            padding: 20px;
-            overflow-y: auto;
+            gap: 12px;
         }
-        .card {
+        .float-circle-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
             background: #1e293b;
             border: 1px solid #334155;
-            border-radius: 18px;
-            padding: 20px;
-            max-width: 440px;
-            width: 100%;
-            margin: 0 auto;
-        }
-        h2 { margin: 0 0 12px 0; color: #38bdf8; font-size: 20px; }
-        label { display: block; margin-top: 10px; margin-bottom: 5px; font-size: 13px; color: #94a3b8; }
-        select, .cat-btn {
-            width: 100%;
-            padding: 12px;
-            border-radius: 10px;
-            border: 1px solid #475569;
-            background: #0f172a;
-            color: white;
-            font-size: 15px;
-        }
-        .cat-btn {
-            background: #2563eb;
-            border: none;
-            font-weight: bold;
-            cursor: pointer;
-            margin-bottom: 10px;
-        }
-        .start-btn {
-            width: 100%;
-            padding: 14px;
-            background: #10b981;
-            color: #0f172a;
-            font-weight: 800;
-            font-size: 16px;
-            border: none;
-            border-radius: 12px;
-            margin-top: 16px;
-            cursor: pointer;
-        }
-        #ar-hud {
-            position: fixed;
-            inset: 0;
-            z-index: 5;
-            display: none;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 16px;
-            pointer-events: none;
-        }
-        .interactive { pointer-events: auto; }
-        .gmaps-banner {
-            background: #0f9d58;
-            color: white;
-            border-radius: 16px;
-            padding: 14px 16px;
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
-        }
-        .turn-icon {
-            font-size: 32px;
-            background: rgba(0,0,0,0.2);
-            width: 50px;
-            height: 50px;
-            border-radius: 12px;
+            color: #ffffff;
+            font-size: 20px;
             display: flex;
             align-items: center;
             justify-content: center;
-        }
-        .bottom-controls {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            background: rgba(15, 23, 42, 0.9);
-            padding: 12px;
-            border-radius: 16px;
-        }
-        .hud-btn {
-            padding: 12px;
-            border-radius: 10px;
-            border: none;
-            font-weight: bold;
-            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
             cursor: pointer;
+        }
+        .float-circle-btn.ar-active {
+            background: #1a73e8;
+            border-color: #93c5fd;
+        }
+
+        /* Re-centre Button */
+        .re-centre-pill {
+            position: fixed;
+            left: 14px;
+            bottom: 86px;
+            z-index: 10;
+            background: #1e293b;
+            color: #ffffff;
+            border: 1px solid #334155;
+            border-radius: 24px;
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            cursor: pointer;
+        }
+
+        /* Bottom Black Navigation Footer */
+        .nav-black-footer {
+            position: relative;
+            z-index: 10;
+            background: #111827;
+            border-top: 1px solid #1f2937;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #ffffff;
+        }
+        .close-nav-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #1f2937;
+            border: 1px solid #374151;
+            color: #ffffff;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        .eta-center-box { text-align: center; cursor: pointer; }
+        .eta-big-green { font-size: 22px; font-weight: 700; color: #34d399; }
+        .eta-sub-gray { font-size: 13px; color: #9ca3af; margin-top: 2px; }
+        .step-sim-btn {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 22px;
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Turn-by-Turn Steps Drawer Modal */
+        #steps-drawer {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            align-items: flex-end;
+        }
+        .drawer-content {
+            background: #1e293b;
+            color: white;
+            width: 100%;
+            border-radius: 24px 24px 0 0;
+            padding: 20px;
+            max-height: 65vh;
+            overflow-y: auto;
+        }
+        .step-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 15px;
         }
     </style>
 </head>
 <body>
 
-    <video id="camera-feed" autoplay playsinline></video>
-    <canvas id="three-canvas"></canvas>
+    <!-- ================= SCREEN 1: EXPLORE & PLACE SHEET ================= -->
+    <div id="explore-screen">
+        <canvas id="preview-map-canvas"></canvas>
 
-    <!-- Selection Wizard -->
-    <div id="setup-screen">
-        <div class="card">
-            <h2>🧭 Universal Indoor AR Maps</h2>
-            <button class="cat-btn" onclick="loadNearbyColleges()">🎓 Find Nearby Colleges (GPS)</button>
-
-            <div id="selection-fields" style="display:none;">
-                <label>Select College:</label>
+        <div class="top-ui-group">
+            <div class="gmaps-search-pill">
+                <span style="font-size:18px;">📍</span>
                 <select id="sel-college" onchange="onCollegeChange()"></select>
+                <div class="search-divider"></div>
+                <span style="font-size:18px; cursor:pointer;" onclick="voiceSelectRoom()">🎤</span>
+            </div>
+            <div class="chip-row" id="dept-chips"></div>
+        </div>
 
-                <label>Select Department:</label>
-                <select id="sel-dept" onchange="onDeptChange()"></select>
+        <!-- Floor Switcher -->
+        <div class="floor-switcher">
+            <button class="floor-btn" onclick="setFloor('2', this)">2</button>
+            <button class="floor-btn" onclick="setFloor('1', this)">1</button>
+            <button class="floor-btn active" onclick="setFloor('G', this)">G</button>
+        </div>
 
-                <label>Current Room / Starting Point:</label>
-                <select id="sel-start"></select>
+        <!-- Bottom Sheet -->
+        <div class="gmaps-bottom-sheet">
+            <div class="sheet-handle"></div>
+            <div class="sheet-header-row">
+                <div>
+                    <div class="place-title" id="sheet-place-name">PES College of Engineering, Mandya</div>
+                    <div class="place-subtitle" id="sheet-dept-name">Data Science Department • Ground Floor</div>
+                </div>
+                <div class="sheet-icon-actions">
+                    <button class="circle-icon-btn" id="btn-save" onclick="toggleSaveRoom()">🔖</button>
+                    <button class="circle-icon-btn" onclick="shareRoute()">📤</button>
+                </div>
+            </div>
 
-                <label>Destination Room:</label>
-                <select id="sel-end"></select>
+            <div class="rating-row">
+                <strong>4.8</strong> <span style="color:#fbbc04;">★★★★★</span> <span>(Indoor Map) • 🚶 1 min</span>
+            </div>
+            <div class="open-badge">Open • Indoor Positioning Ready</div>
 
-                <button class="start-btn" onclick="launchAR()">🚀 Start AR Navigation</button>
+            <div class="route-inputs">
+                <div>
+                    <label>YOUR LOCATION (START)</label>
+                    <select id="sel-start" onchange="drawExploreMap()"></select>
+                </div>
+                <div>
+                    <label>DESTINATION ROOM</label>
+                    <select id="sel-end" onchange="drawExploreMap()"></select>
+                </div>
+            </div>
+
+            <div class="pill-actions">
+                <button class="btn-blue-pill" onclick="startNavigation(false)">➤ Start</button>
+                <button class="btn-tonal-pill" onclick="startNavigation(true)">📷 Live View AR</button>
+                <button class="btn-tonal-pill" onclick="voiceSelectRoom()">🎤 Voice</button>
             </div>
         </div>
     </div>
 
-    <!-- Google Maps Live View HUD -->
-    <div id="ar-hud">
-        <div class="gmaps-banner interactive">
-            <div class="turn-icon" id="turn-icon">⬆️</div>
+    <!-- ================= SCREEN 2: DARK MODE NAVIGATION + OPTIONAL AR ================= -->
+    <div id="nav-screen">
+        <canvas id="nav-map-canvas"></canvas>
+        <video id="camera-feed" autoplay playsinline></video>
+        <canvas id="three-canvas"></canvas>
+
+        <!-- Top Green Banner -->
+        <div class="nav-green-header">
+            <div class="nav-turn-arrow" id="nav-arrow-icon">↑</div>
             <div>
-                <div style="font-size:20px; font-weight:800;" id="nav-distance">Ready</div>
-                <div style="font-size:14px;" id="nav-instruction">Follow the blue path</div>
+                <div class="nav-towards-label" id="nav-step-instruction">Walk straight into corridor</div>
+                <div class="nav-dest-heading" id="nav-dest-title">towards Data Science Lab</div>
             </div>
         </div>
 
-        <div class="bottom-controls interactive">
-            <button class="hud-btn" style="background:#f59e0b; color:#0f172a;" onclick="calibrateHeading()">🎯 Align Path</button>
-            <button class="hud-btn" style="background:#22c55e; color:#0f172a;" onclick="registerStep()">👣 +1 Step</button>
-            <button class="hud-btn" style="background:#ef4444; color:white;" onclick="voiceSelectRoom()">🎤 Voice Room</button>
-            <button class="hud-btn" style="background:#3b82f6; color:white;" onclick="resetSetup()">🔄 Change Room</button>
+        <!-- Right Floating Controls -->
+        <div class="right-floating-stack">
+            <button class="float-circle-btn" id="btn-toggle-cam" title="Toggle Web Camera AR" onclick="toggleCameraMode()">📷</button>
+            <button class="float-circle-btn" title="Compass Align" onclick="calibrateHeading()">🧭</button>
+            <button class="float-circle-btn" title="Repeat Voice" onclick="repeatVoice()">🔊</button>
+            <button class="float-circle-btn" title="Steps List" onclick="openStepsDrawer()">☰</button>
+        </div>
+
+        <button class="re-centre-pill" onclick="calibrateHeading()">▲ Re-centre</button>
+
+        <!-- Bottom Black Footer -->
+        <div class="nav-black-footer">
+            <button class="close-nav-btn" onclick="exitNavigation()">✕</button>
+            <div class="eta-center-box" onclick="openStepsDrawer()">
+                <div class="eta-big-green" id="footer-eta">1 min</div>
+                <div class="eta-sub-gray" id="footer-dist">14 m • 20 steps ▲</div>
+            </div>
+            <button class="step-sim-btn" onclick="registerStep()">👣 +1 Step</button>
+        </div>
+    </div>
+
+    <!-- Turn-by-Turn Steps Drawer -->
+    <div id="steps-drawer" onclick="closeStepsDrawer()">
+        <div class="drawer-content" onclick="event.stopPropagation()">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3>Route Steps</h3>
+                <button onclick="closeStepsDrawer()" style="background:none; border:none; color:white; font-size:20px; cursor:pointer;">✕</button>
+            </div>
+            <div id="steps-list-container"></div>
         </div>
     </div>
 
     <script>
         let collegesData = [];
+        let selectedDept = "";
+        let currentFloor = "G";
         let waypoints = [];
         let currentWaypointIndex = 0;
         let remainingSteps = 0;
+        let totalLegSteps = 1;
         let targetBearing = 0;
         let rawCompassHeading = 0;
         let calibrationOffset = 0;
         let lastStepTime = 0;
+        let isCameraOn = false;
+        let currentStream = null;
+        let lastSpokenText = "";
 
-        function loadNearbyColleges() {
-            document.getElementById("selection-fields").style.display = "block";
+        window.onload = () => {
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                     (pos) => fetchColleges(pos.coords.latitude, pos.coords.longitude),
@@ -202,7 +540,7 @@
             } else {
                 fetchColleges(12.5235, 76.8950);
             }
-        }
+        };
 
         async function fetchColleges(lat, lon) {
             const res = await fetch(`/api/nearby?category=College&lat=${lat}&lon=${lon}`);
@@ -220,17 +558,29 @@
         function onCollegeChange() {
             const id = document.getElementById("sel-college").value;
             const college = collegesData.find(c => c.id === id);
-            const deptSel = document.getElementById("sel-dept");
-            deptSel.innerHTML = "";
-            if (college) {
-                college.departments.forEach(d => deptSel.add(new Option(d, d)));
-                onDeptChange();
-            }
+            if (!college) return;
+
+            document.getElementById("sheet-place-name").innerText = college.name;
+            const chipRow = document.getElementById("dept-chips");
+            chipRow.innerHTML = "";
+
+            college.departments.forEach((dept, idx) => {
+                const chip = document.createElement("div");
+                chip.className = "chip" + (idx === 0 ? " active" : "");
+                chip.innerText = "🏛️ " + dept;
+                chip.onclick = () => selectDepartment(dept, chip);
+                chipRow.appendChild(chip);
+                if (idx === 0) selectDepartment(dept, chip);
+            });
         }
 
-        async function onDeptChange() {
+        async function selectDepartment(dept, chipElement) {
+            selectedDept = dept;
+            document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+            if (chipElement) chipElement.classList.add("active");
+            document.getElementById("sheet-dept-name").innerText = `${dept} • Floor ${currentFloor}`;
+
             const id = document.getElementById("sel-college").value;
-            const dept = document.getElementById("sel-dept").value;
             const res = await fetch(`/api/rooms?category=College&place_id=${id}&department=${encodeURIComponent(dept)}`);
             const data = await res.json();
 
@@ -244,113 +594,341 @@
                 endSel.add(new Option(r, r));
                 if (idx === 2) endSel.value = r;
             });
+            drawExploreMap();
         }
 
-        async function launchAR() {
+        function setFloor(floor, btn) {
+            currentFloor = floor;
+            document.querySelectorAll(".floor-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            document.getElementById("sheet-dept-name").innerText = `${selectedDept} • Floor ${currentFloor}`;
+            drawExploreMap();
+        }
+
+        function toggleSaveRoom() {
+            const btn = document.getElementById("btn-save");
+            const dest = document.getElementById("sel-end").value;
+            btn.innerText = btn.innerText === "🔖" ? "✅" : "🔖";
+            alert(`Saved "${dest}" to your Google Maps places!`);
+        }
+
+        function shareRoute() {
+            const college = document.getElementById("sheet-place-name").innerText;
+            const dest = document.getElementById("sel-end").value;
+            const text = `Navigate to ${dest} (${selectedDept}) at ${college}: ${window.location.href}`;
+            if (navigator.share) {
+                navigator.share({ title: "Indoor AR Route", text: text, url: window.location.href });
+            } else {
+                navigator.clipboard.writeText(text);
+                alert("Route link copied to clipboard!");
+            }
+        }
+
+        function drawExploreMap() {
+            const canvas = document.getElementById("preview-map-canvas");
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            const ctx = canvas.getContext("2d");
+
+            ctx.fillStyle = "#eef2f6";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "#dfe5ec";
+            ctx.fillRect(35, 130, canvas.width - 70, 270);
+
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 24;
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 110);
+            ctx.lineTo(canvas.width / 2, 420);
+            ctx.moveTo(35, 250);
+            ctx.lineTo(canvas.width - 35, 250);
+            ctx.stroke();
+
+            ctx.strokeStyle = "#9aa0a6";
+            ctx.lineWidth = 6;
+            ctx.setLineDash([8, 8]);
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 340);
+            ctx.lineTo(canvas.width / 2 - 70, 340);
+            ctx.lineTo(canvas.width / 2 - 70, 250);
+            ctx.lineTo(canvas.width / 2 + 80, 250);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const startX = canvas.width / 2;
+            const startY = 340;
+            const destX = canvas.width / 2 + 80;
+            const destY = 250;
+
+            ctx.strokeStyle = "#1a73e8";
+            ctx.lineWidth = 8;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(startX, destY);
+            ctx.lineTo(destX, destY);
+            ctx.stroke();
+
+            ctx.fillStyle = "#ea4335";
+            ctx.beginPath();
+            ctx.arc(destX, destY - 12, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(destX, destY - 12, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            const destName = document.getElementById("sel-end").value || "Destination";
+            ctx.fillStyle = "#b91c1c";
+            ctx.font = "bold 14px Roboto, sans-serif";
+            ctx.fillText(destName, destX + 16, destY - 8);
+        }
+
+        async function startNavigation(enableCamera) {
             const id = document.getElementById("sel-college").value;
-            const dept = document.getElementById("sel-dept").value;
             const start = document.getElementById("sel-start").value;
             const end = document.getElementById("sel-end").value;
 
-            const res = await fetch(`/api/navigate?category=College&place_id=${id}&department=${encodeURIComponent(dept)}&start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`);
+            const res = await fetch(`/api/navigate?category=College&place_id=${id}&department=${encodeURIComponent(selectedDept)}&start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`);
             const data = await res.json();
 
             if (data.status === "success") {
-                document.getElementById("setup-screen").style.display = "none";
-                document.getElementById("ar-hud").style.display = "flex";
-                startCamera();
+                document.getElementById("explore-screen").style.display = "none";
+                document.getElementById("nav-screen").style.display = "flex";
                 waypoints = data.waypoints;
                 currentWaypointIndex = 0;
+                populateStepsDrawer();
                 loadWaypoint(0);
+
+                if (enableCamera) {
+                    await enableWebCamera();
+                } else {
+                    disableWebCamera();
+                }
             } else {
                 alert(data.message);
             }
         }
 
-        function resetSetup() {
-            document.getElementById("ar-hud").style.display = "none";
-            document.getElementById("setup-screen").style.display = "flex";
+        function exitNavigation() {
+            disableWebCamera();
+            document.getElementById("nav-screen").style.display = "none";
+            document.getElementById("explore-screen").style.display = "flex";
+            drawExploreMap();
+        }
+
+        async function toggleCameraMode() {
+            if (isCameraOn) disableWebCamera();
+            else await enableWebCamera();
+        }
+
+        async function enableWebCamera() {
+            try {
+                currentStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: "environment" } },
+                    audio: false
+                });
+                const video = document.getElementById("camera-feed");
+                video.srcObject = currentStream;
+                video.style.display = "block";
+                document.getElementById("three-canvas").style.display = "block";
+                document.getElementById("btn-toggle-cam").classList.add("ar-active");
+                isCameraOn = true;
+            } catch (e) {
+                alert("Camera permission required for AR Live View.");
+            }
+        }
+
+        function disableWebCamera() {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+            }
+            document.getElementById("camera-feed").style.display = "none";
+            document.getElementById("three-canvas").style.display = "none";
+            document.getElementById("btn-toggle-cam").classList.remove("ar-active");
+            isCameraOn = false;
+        }
+
+        function drawDarkNavMap() {
+            const canvas = document.getElementById("nav-map-canvas");
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            const ctx = canvas.getContext("2d");
+
+            ctx.fillStyle = "#0b2533";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const cx = canvas.width / 2;
+            const cy = canvas.height * 0.65;
+
+            ctx.strokeStyle = "#163d52";
+            ctx.lineWidth = 30;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(cx, canvas.height);
+            ctx.lineTo(cx, 120);
+            ctx.moveTo(30, cy - 160);
+            ctx.lineTo(canvas.width - 30, cy - 160);
+            ctx.stroke();
+
+            if (waypoints.length > 0) {
+                const progress = 1 - (remainingSteps / totalLegSteps);
+                const routeLen = Math.max(40, 220 * (1 - progress));
+                const destY = cy - routeLen;
+
+                ctx.strokeStyle = "#38bdf8";
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - 40);
+                ctx.lineTo(cx - 65, cy - 90);
+                ctx.lineTo(cx - 65, destY + 30);
+                ctx.lineTo(cx, destY);
+                ctx.stroke();
+
+                ctx.fillStyle = "#1e3a5f";
+                ctx.fillRect(cx - 135, cy - 115, 85, 24);
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 11px Roboto, sans-serif";
+                ctx.fillText("1 min slower", cx - 128, cy - 99);
+
+                ctx.strokeStyle = "#0284c7";
+                ctx.lineWidth = 14;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx, destY);
+                ctx.stroke();
+
+                ctx.strokeStyle = "#38bdf8";
+                ctx.lineWidth = 8;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx, destY);
+                ctx.stroke();
+
+                ctx.fillStyle = "#ef4444";
+                ctx.beginPath();
+                ctx.arc(cx, destY - 10, 12, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.arc(cx, destY - 10, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#e2e8f0";
+                ctx.font = "bold 14px Roboto, sans-serif";
+                ctx.fillText(waypoints[currentWaypointIndex].to, cx + 18, destY - 6);
+            }
+
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#1a73e8";
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 11);
+            ctx.lineTo(cx + 9, cy + 8);
+            ctx.lineTo(cx, cy + 4);
+            ctx.lineTo(cx - 9, cy + 8);
+            ctx.closePath();
+            ctx.fill();
         }
 
         const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
-        camera.position.set(0, 1.6, 0);
+        const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 1.5, 0);
         const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('three-canvas'), alpha: true, antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
-
         const arGroup = new THREE.Group();
         scene.add(arGroup);
 
         const pathMesh = new THREE.Mesh(
-            new THREE.PlaneGeometry(0.85, 5.5),
-            new THREE.MeshBasicMaterial({ color: 0x4285f4, transparent: true, opacity: 0.8, side: THREE.DoubleSide })
+            new THREE.PlaneGeometry(0.9, 6),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
         );
         pathMesh.rotation.x = -Math.PI / 2;
-        pathMesh.position.set(0, -1.2, -3.5);
+        pathMesh.position.set(0, -1.3, -4);
         arGroup.add(pathMesh);
 
-        const arrowShape = new THREE.Shape();
-        arrowShape.moveTo(0, 0.6); arrowShape.lineTo(0.5, -0.2); arrowShape.lineTo(0.2, -0.2);
-        arrowShape.lineTo(0.2, -0.6); arrowShape.lineTo(-0.2, -0.6); arrowShape.lineTo(-0.2, -0.2);
-        arrowShape.lineTo(-0.5, -0.2); arrowShape.closePath();
-
-        const arrowMesh = new THREE.Mesh(
-            new THREE.ShapeGeometry(arrowShape),
-            new THREE.MeshBasicMaterial({ color: 0x00e5ff, side: THREE.DoubleSide })
-        );
-        arrowMesh.rotation.x = -Math.PI / 3;
-        arrowMesh.position.set(0, -0.3, -3.2);
-        arGroup.add(arrowMesh);
-
-        function animateAR() {
-            requestAnimationFrame(animateAR);
-            const effectiveHeading = (rawCompassHeading + calibrationOffset) % 360;
-            arGroup.rotation.y = THREE.MathUtils.degToRad(effectiveHeading - targetBearing);
-            arrowMesh.position.y = -0.3 + Math.sin(Date.now() * 0.005) * 0.08;
-            renderer.render(scene, camera);
+        function renderLoop() {
+            requestAnimationFrame(renderLoop);
+            if (document.getElementById("nav-screen").style.display === "flex") {
+                drawDarkNavMap();
+                if (isCameraOn) {
+                    const effectiveHeading = (rawCompassHeading + calibrationOffset) % 360;
+                    arGroup.rotation.y = THREE.MathUtils.degToRad(effectiveHeading - targetBearing);
+                    renderer.render(scene, camera);
+                }
+            }
         }
-        animateAR();
+        renderLoop();
 
-        function calibrateHeading() {
-            calibrationOffset = (targetBearing - rawCompassHeading + 360) % 360;
-            speak("Path aligned forward.");
+        function populateStepsDrawer() {
+            const container = document.getElementById("steps-list-container");
+            container.innerHTML = "";
+            waypoints.forEach((wp, i) => {
+                const div = document.createElement("div");
+                div.className = "step-item";
+                div.innerHTML = `<span style="font-size:20px;">${i + 1}.</span><div><strong>${wp.instruction}</strong><div style="font-size:12px; color:#94a3b8;">${wp.steps} steps • ${Math.round(wp.steps * 0.7)} m</div></div>`;
+                container.appendChild(div);
+            });
         }
 
-        async function startCamera() {
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-                document.getElementById("camera-feed").srcObject = stream;
-            } catch (e) {}
-        }
+        function openStepsDrawer() { document.getElementById("steps-drawer").style.display = "flex"; }
+        function closeStepsDrawer() { document.getElementById("steps-drawer").style.display = "none"; }
 
         function speak(text) {
+            lastSpokenText = text;
             window.speechSynthesis.cancel();
             window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
         }
 
+        function repeatVoice() { if (lastSpokenText) speak(lastSpokenText); }
+
+        function calibrateHeading() {
+            calibrationOffset = (targetBearing - rawCompassHeading + 360) % 360;
+            speak("Map re-centred.");
+        }
+
         function loadWaypoint(index) {
             if (index >= waypoints.length) {
-                document.getElementById("turn-icon").innerText = "🏁";
-                document.getElementById("nav-distance").innerText = "Arrived!";
-                document.getElementById("nav-instruction").innerText = "You have reached your destination.";
+                document.getElementById("nav-arrow-icon").innerText = "🏁";
+                document.getElementById("nav-step-instruction").innerText = "Destination reached";
+                document.getElementById("nav-dest-title").innerText = "Arrived!";
+                document.getElementById("footer-eta").innerText = "0 min";
+                document.getElementById("footer-dist").innerText = "0 m • Arrived";
                 speak("You have arrived at your destination.");
                 waypoints = [];
                 return;
             }
             const wp = waypoints[index];
             remainingSteps = wp.steps;
+            totalLegSteps = wp.steps;
             targetBearing = wp.bearing;
+
+            const meters = Math.round(remainingSteps * 0.7);
+            const mins = Math.max(1, Math.ceil(meters / 60));
             const instr = wp.instruction.toLowerCase();
-            document.getElementById("turn-icon").innerText = instr.includes("right") ? "↱" : instr.includes("left") ? "↰" : "⬆️";
-            document.getElementById("nav-distance").innerText = `${remainingSteps} steps (${Math.round(remainingSteps * 0.7)}m)`;
-            document.getElementById("nav-instruction").innerText = wp.instruction;
+
+            document.getElementById("nav-arrow-icon").innerText = instr.includes("right") ? "↱" : instr.includes("left") ? "↰" : "↑";
+            document.getElementById("nav-step-instruction").innerText = wp.instruction;
+            document.getElementById("nav-dest-title").innerText = `towards ${wp.to}`;
+            document.getElementById("footer-eta").innerText = `${mins} min`;
+            document.getElementById("footer-dist").innerText = `${meters} m • ${remainingSteps} steps ▲`;
             speak(wp.instruction);
         }
 
         function registerStep() {
             if (waypoints.length === 0 || remainingSteps <= 0) return;
             remainingSteps--;
-            document.getElementById("nav-distance").innerText = `${remainingSteps} steps (${Math.round(remainingSteps * 0.7)}m)`;
+            const meters = Math.round(remainingSteps * 0.7);
+            const mins = Math.max(1, Math.ceil(meters / 60));
+
+            document.getElementById("footer-eta").innerText = `${mins} min`;
+            document.getElementById("footer-dist").innerText = `${meters} m • ${remainingSteps} steps ▲`;
+
             if (remainingSteps === 0) {
                 currentWaypointIndex++;
                 loadWaypoint(currentWaypointIndex);
@@ -362,14 +940,14 @@
             if (!SpeechRecognition) return alert("Voice not supported");
             const recognition = new SpeechRecognition();
             recognition.lang = "en-US";
-            speak("Say destination room");
+            speak("Where do you want to go?");
             recognition.onresult = (event) => {
                 const speech = event.results[0][0].transcript.toLowerCase();
                 const options = document.getElementById("sel-end").options;
                 for (let i = 0; i < options.length; i++) {
                     if (speech.includes(options[i].value.toLowerCase())) {
                         document.getElementById("sel-end").value = options[i].value;
-                        launchAR();
+                        startNavigation(false);
                         return;
                     }
                 }
@@ -381,7 +959,7 @@
         window.addEventListener("devicemotion", (e) => {
             const acc = e.accelerationIncludingGravity;
             if (!acc) return;
-            const mag = Math.sqrt(acc.x*acc.x + acc.y*acc.y + acc.z*acc.z);
+            const mag = Math.sqrt(acc.x * acc.x + acc.y * acc.y + acc.z * acc.z);
             if (mag > 13.5 && (Date.now() - lastStepTime) > 500) {
                 lastStepTime = Date.now();
                 registerStep();
@@ -394,3 +972,4 @@
     </script>
 </body>
 </html>
+
