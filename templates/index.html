@@ -1,583 +1,1350 @@
 
 <!DOCTYPE html>
-<html>
-<head>
-    <title>Smart Karnataka Navigation System</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<html lang="en">
 
-    <link rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <title>Universal Indoor Maps & AR</title>
+
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#0d6548">
 
     <style>
-        body {
-            font-family: Arial;
+        * {
+            box-sizing: border-box;
             margin: 0;
-            background: #f1f5f9;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, sans-serif;
         }
 
-        header {
-            background: #102b46;
-            color: white;
-            padding: 20px;
-            text-align: center;
+        body {
+            overflow: hidden;
+            background: #0b2533;
+            color: #202124;
         }
 
-        .container {
-            display: grid;
-            grid-template-columns: 350px 1fr;
-            gap: 20px;
-            padding: 20px;
+        #explore-screen {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 20;
+            background: #eef2f6;
         }
 
-        .box {
-            background: white;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 2px 8px #ccc;
-        }
-
-        h2 {
-            color: #1769aa;
-        }
-
-        label {
-            display: block;
-            margin-top: 15px;
-            font-weight: bold;
-        }
-
-        select, button {
+        #preview-canvas {
+            position: fixed;
+            inset: 0;
             width: 100%;
-            padding: 11px;
-            margin-top: 8px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
+            height: 100%;
+            z-index: 1;
         }
 
-        button {
-            background: #1769aa;
-            color: white;
-            cursor: pointer;
+        .top-bar {
+            position: relative;
+            z-index: 10;
+            padding: 12px 14px;
+        }
+
+        .search-box {
+            background: #fff;
+            border-radius: 28px;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.15);
+        }
+
+        .search-box select {
             border: none;
+            outline: none;
+            font-size: 15px;
+            font-weight: 600;
+            width: 100%;
+            background: transparent;
+            color: #202124;
         }
 
-        button:hover {
-            background: #0d4778;
+        .cat-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            overflow-x: auto;
         }
 
-        #map {
-            height: 420px;
-            border-radius: 10px;
+        .cat-pill {
+            background: #fff;
+            border: 1px solid #dadce0;
+            border-radius: 20px;
+            padding: 7px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
         }
 
-        .hidden {
+        .cat-pill.active {
+            background: #1a73e8;
+            color: #fff;
+            border-color: #1a73e8;
+        }
+
+        .chips {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            overflow-x: auto;
+        }
+
+        .chip {
+            background: #fff;
+            border: 1px solid #dadce0;
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: 12px;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .chip.active {
+            background: #e8f0fe;
+            color: #1967d2;
+            border-color: #1967d2;
+            font-weight: 600;
+        }
+
+        .bottom-sheet {
+            position: relative;
+            z-index: 10;
+            background: #fff;
+            border-radius: 24px 24px 0 0;
+            padding: 14px 18px 22px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+        }
+
+        .title {
+            font-size: 19px;
+            font-weight: 700;
+            color: #202124;
+        }
+
+        .sub {
+            font-size: 13px;
+            color: #5f6368;
+            margin-top: 3px;
+        }
+
+        .selectors {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 12px;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 12px;
+        }
+
+        .selectors label {
+            font-size: 10px;
+            font-weight: 700;
+            color: #5f6368;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .selectors select {
+            width: 100%;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid #dadce0;
+            font-size: 12px;
+            font-weight: 600;
+            background: #fff;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .btn-start {
+            flex: 1;
+            background: #0b57d0;
+            color: #fff;
+            border: none;
+            border-radius: 24px;
+            padding: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-ar {
+            flex: 1;
+            background: #c2e7ff;
+            color: #001d35;
+            border: none;
+            border-radius: 24px;
+            padding: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        #nav-screen {
+            position: fixed;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 30;
+            background: #0b2533;
+        }
+
+        #nav-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        #cam-feed {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 2;
             display: none;
         }
 
-        .room-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-top: 12px;
+        #ar-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 3;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
         }
 
-        .room {
-            background: #e5f1fc;
-            border: 1px solid #1769aa;
-            color: #102b46;
-            padding: 15px;
-            text-align: center;
+        .ar-arrow-3d {
+            width: 120px;
+            height: 120px;
+            background: rgba(56, 189, 248, 0.85);
+            clip-path: polygon(
+                50% 0%,
+                100% 60%,
+                70% 60%,
+                70% 100%,
+                30% 100%,
+                30% 60%,
+                0% 60%
+            );
+            transform: perspective(400px) rotateX(45deg);
+            box-shadow: 0 0 25px #38bdf8;
+        }
+
+        .green-banner {
+            position: relative;
+            z-index: 10;
+            margin: 14px;
+            background: #0d6548;
+            color: #fff;
+            border-radius: 18px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+
+        .turn-arrow {
+            font-size: 38px;
+            font-weight: 800;
+        }
+
+        .towards {
+            font-size: 13px;
+            color: #a7f3d0;
+        }
+
+        .dest-heading {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .right-tools {
+            position: fixed;
+            right: 14px;
+            top: 48%;
+            transform: translateY(-50%);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .tool-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #fff;
+            font-size: 20px;
             cursor: pointer;
-            border-radius: 7px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
         }
 
-        .room:hover, .room.selected {
-            background: #1769aa;
-            color: white;
+        .tool-btn.active {
+            background: #1a73e8;
         }
 
-        .result {
-            background: #eaf4ff;
-            padding: 12px;
-            margin-top: 12px;
-            border-radius: 7px;
-            line-height: 1.6;
+        .recentre-btn {
+            position: fixed;
+            left: 14px;
+            bottom: 86px;
+            z-index: 10;
+            background: #1e293b;
+            color: #fff;
+            border: 1px solid #334155;
+            border-radius: 24px;
+            padding: 10px 16px;
+            font-weight: 600;
+            cursor: pointer;
         }
 
-        @media(max-width: 800px) {
-            .container {
-                grid-template-columns: 1fr;
-            }
+        .black-footer {
+            position: relative;
+            z-index: 10;
+            background: #111827;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #fff;
+        }
+
+        .close-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: #1f2937;
+            border: none;
+            color: #fff;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        .eta-time {
+            font-size: 22px;
+            font-weight: 700;
+            color: #34d399;
+            text-align: center;
+        }
+
+        .eta-dist {
+            font-size: 13px;
+            color: #9ca3af;
+            text-align: center;
+        }
+
+        .step-btn {
+            background: #1a73e8;
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            padding: 10px 16px;
+            font-weight: 700;
+            cursor: pointer;
         }
     </style>
 </head>
 
 <body>
 
-<header>
-    <h1>Smart Karnataka Navigation System</h1>
-    <p>Smart Location-Based Outdoor and Indoor Navigation</p>
-</header>
+    <!-- EXPLORE SCREEN -->
 
-<div class="container">
+    <div id="explore-screen">
 
-<div class="box">
+        <canvas id="preview-canvas"></canvas>
 
-    <h2>Navigation System</h2>
+        <div class="top-bar">
 
-    <label>1. Current Location</label>
-    <button onclick="detectLocation()">
-        Detect My Location
-    </button>
+            <div class="search-box">
 
-    <div id="locationResult" class="result">
-        Click to detect your current location.
+                <span>📍</span>
+
+                <select id="sel-place" onchange="onPlaceChange()"></select>
+
+                <span style="cursor:pointer;" onclick="voiceRoom()">🎤</span>
+
+            </div>
+
+            <div class="cat-row">
+
+                <div class="cat-pill active"
+                     onclick="selectCategory('College', this)">
+                    🎓 Colleges
+                </div>
+
+                <div class="cat-pill"
+                     onclick="selectCategory('Hospital', this)">
+                    🏥 Hospitals
+                </div>
+
+                <div class="cat-pill"
+                     onclick="selectCategory('Mall', this)">
+                    🛍️ Malls
+                </div>
+
+                <div class="cat-pill"
+                     onclick="selectCategory('Theatre', this)">
+                    🎬 Theatres
+                </div>
+
+            </div>
+
+            <div class="chips" id="dept-chips"></div>
+
+        </div>
+
+        <div class="bottom-sheet">
+
+            <div class="title" id="place-name">
+                PES College of Engineering, Mandya
+            </div>
+
+            <div class="sub" id="dept-name">
+                Data Science (3 Floors) • Indoor Map
+            </div>
+
+            <div class="selectors">
+
+                <div>
+                    <label>START LOCATION</label>
+                    <select id="sel-start" onchange="drawPreview()"></select>
+                </div>
+
+                <div>
+                    <label>DESTINATION</label>
+                    <select id="sel-end" onchange="drawPreview()"></select>
+                </div>
+
+            </div>
+
+            <div class="actions">
+
+                <button class="btn-start" onclick="startNav(false)">
+                    ➤ Start
+                </button>
+
+                <button class="btn-ar" onclick="startNav(true)">
+                    📷 Live AR
+                </button>
+
+            </div>
+
+        </div>
+
     </div>
 
-    <label>2. Select City</label>
-    <select id="city">
-        <option>Mandya</option>
-        <option>Mysuru</option>
-        <option>Bengaluru</option>
-        <option>Mangaluru</option>
-        <option>Hassan</option>
-        <option>Tumakuru</option>
-        <option>Shivamogga</option>
-        <option>Belagavi</option>
-    </select>
 
-    <label>3. Select Category</label>
-    <select id="category">
-        <option value="college">Colleges</option>
-        <option value="hospital">Hospitals</option>
-        <option value="mall">Malls</option>
-    </select>
+    <!-- NAVIGATION SCREEN -->
 
-    <button onclick="searchPlaces()">
-        Find Places
-    </button>
+    <div id="nav-screen">
 
-    <div id="placeResults" class="result">
-        Places will appear here.
-    </div>
+        <canvas id="nav-canvas"></canvas>
 
-    <label>4. Select Institution</label>
-    <select id="college">
-        <option value="">Select College</option>
-        <option value="pes">
-            PES College of Engineering, Mandya
-        </option>
-    </select>
+        <video id="cam-feed" autoplay playsinline></video>
 
-    <button onclick="showDepartments()">
-        View Departments
-    </button>
+        <div id="ar-overlay">
+            <div class="ar-arrow-3d" id="ar-arrow"></div>
+        </div>
 
-    <div id="departmentSection" class="hidden">
+        <div class="green-banner">
 
-        <label>5. Select Department</label>
+            <div class="turn-arrow" id="arrow-icon">↑</div>
 
-        <select id="department">
-            <option>DS & BS</option>
-            <option>AIML</option>
-            <option>EEE</option>
-            <option>ECE</option>
-            <option>CIVIL</option>
-            <option>CRC</option>
-            <option>IS</option>
-        </select>
+            <div>
 
-        <button onclick="showFloors()">
-            View Floors and Rooms
+                <div class="towards" id="step-instr">
+                    Walk straight
+                </div>
+
+                <div class="dest-heading" id="dest-title">
+                    towards Destination
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="right-tools">
+
+            <button class="tool-btn" id="cam-btn" onclick="toggleCam()">
+                📷
+            </button>
+
+            <button class="tool-btn" onclick="alignCompass()">
+                🧭
+            </button>
+
+            <button class="tool-btn" onclick="speakText(lastVoice)">
+                🔊
+            </button>
+
+        </div>
+
+        <button class="recentre-btn" onclick="alignCompass()">
+            ▲ Re-centre
         </button>
 
-    </div>
+        <div class="black-footer">
 
-    <div id="floorSection" class="hidden">
+            <button class="close-btn" onclick="stopNav()">
+                ✕
+            </button>
 
-        <label>6. Select Floor</label>
+            <div>
 
-        <select id="floor" onchange="displayRooms()">
-            <option>Ground Floor</option>
-            <option>First Floor</option>
-            <option>Second Floor</option>
-        </select>
+                <div class="eta-time" id="eta-val">
+                    1 min
+                </div>
 
-        <div id="rooms" class="room-grid"></div>
+                <div class="eta-dist" id="dist-val">
+                    14 m • 20 steps
+                </div>
 
-        <label>7. Starting Point</label>
-        <select id="start"></select>
+            </div>
 
-        <label>8. Destination</label>
-        <select id="destination"></select>
+            <button class="step-btn" onclick="addStep()">
+                👣 +1 Step
+            </button>
 
-        <button onclick="navigateIndoor()">
-            Find Indoor Route
-        </button>
-
-        <div id="routeResult" class="result"></div>
+        </div>
 
     </div>
 
-</div>
 
-<div class="box">
+    <!-- JAVASCRIPT -->
 
-    <h2>Location Map</h2>
-    <div id="map"></div>
+    <script>
 
-    <div id="mapResult" class="result">
-        Your map will appear here.
-    </div>
+        var currentCat = "College";
 
-</div>
+        var places = [];
 
-</div>
+        var dept = "";
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+        var route = [];
 
-<script>
+        var idx = 0;
 
-// MAP INITIALIZATION
+        var stepsLeft = 0;
 
-const map = L.map('map').setView([12.522, 76.895], 12);
+        var totalSteps = 1;
 
-L.tileLayer(
-    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    {
-        attribution: '© OpenStreetMap'
-    }
-).addTo(map);
+        var bearing = 0;
 
-let userMarker;
-let placeMarkers = L.layerGroup().addTo(map);
+        var heading = 0;
 
-// CITY COORDINATES
+        var offset = 0;
 
-const cities = {
-    "Mandya": [12.522, 76.895],
-    "Mysuru": [12.2958, 76.6394],
-    "Bengaluru": [12.9716, 77.5946],
-    "Mangaluru": [12.9141, 74.856],
-    "Hassan": [13.0033, 76.1004],
-    "Tumakuru": [13.3375, 77.1022],
-    "Shivamogga": [13.9299, 75.5681],
-    "Belagavi": [15.8497, 74.4977]
-};
+        var camOn = false;
 
-// DETECT USER LOCATION
+        var stream = null;
 
-function detectLocation() {
+        var lastVoice = "";
 
-    if (!navigator.geolocation) {
-        alert("Location is not supported.");
-        return;
-    }
 
-    document.getElementById("locationResult")
-        .innerHTML = "Detecting location...";
+        // PAGE LOAD
 
-    navigator.geolocation.getCurrentPosition(
-        async function(position) {
+        window.onload = function() {
 
-            let lat = position.coords.latitude;
-            let lon = position.coords.longitude;
+            drawPreview();
 
-            if (userMarker) {
-                map.removeLayer(userMarker);
-            }
+            loadPlaces("College");
 
-            userMarker = L.marker([lat, lon])
-                .addTo(map)
-                .bindPopup("Your Current Location")
-                .openPopup();
+        };
 
-            map.setView([lat, lon], 15);
+
+        // SELECT CATEGORY
+
+        function selectCategory(cat, el) {
+
+            currentCat = cat;
+
+            document.querySelectorAll('.cat-pill').forEach(function(p) {
+
+                p.classList.remove('active');
+
+            });
+
+            if (el) el.classList.add('active');
+
+            loadPlaces(cat);
+
+        }
+
+
+        // LOAD NEARBY PLACES
+
+        async function loadPlaces(cat) {
 
             try {
-                let response = await fetch(
-                    `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`
+
+                var res = await fetch(
+                    '/api/nearby?category=' + encodeURIComponent(cat) +
+                    '&lat=12.5235&lon=76.8950'
                 );
 
-                let data = await response.json();
-                let address = data.address || {};
-                let city = address.city ||
-                           address.town ||
-                           address.village ||
-                           address.county ||
-                           "Unknown";
+                var data = await res.json();
 
-                let state = address.state || "";
+                places = data.places;
 
-                if (state.toLowerCase().includes("karnataka")) {
+                var sel = document.getElementById('sel-place');
 
-                    let match = Object.keys(cities).find(
-                        name => city.toLowerCase().includes(name.toLowerCase())
+                sel.innerHTML = '';
+
+                places.forEach(function(p) {
+
+                    sel.add(
+                        new Option(
+                            p.name + ' (' + p.distance_km + ' km)',
+                            p.id
+                        )
                     );
 
-                    if (match) {
-                        document.getElementById("city").value = match;
-                    }
+                });
 
-                    document.getElementById("locationResult")
-                        .innerHTML = "Location: " + city +
-                        ", Karnataka";
+                onPlaceChange();
 
-                } else {
-                    document.getElementById("locationResult")
-                        .innerHTML = "Detected: " + city +
-                        ". Please select a Karnataka city manually.";
+            } catch (error) {
+
+                alert("Unable to load places. Check the FastAPI server.");
+
+                console.error(error);
+
+            }
+
+        }
+
+
+        // PLACE CHANGE
+
+        function onPlaceChange() {
+
+            var p = places.find(function(x) {
+
+                return x.id === document.getElementById('sel-place').value;
+
+            });
+
+            if (!p) return;
+
+            document.getElementById('place-name').innerText = p.name;
+
+            var box = document.getElementById('dept-chips');
+
+            box.innerHTML = '';
+
+            p.departments.forEach(function(d, i) {
+
+                var c = document.createElement('div');
+
+                c.className = 'chip' + (i === 0 ? ' active' : '');
+
+                c.innerText = d;
+
+                c.onclick = function() {
+
+                    selectDept(d, c);
+
+                };
+
+                box.appendChild(c);
+
+                if (i === 0) {
+
+                    selectDept(d, c);
+
                 }
 
-            } catch(error) {
-                document.getElementById("locationResult")
-                    .innerHTML = "Location detected, but city lookup failed.";
-            }
-        },
+            });
 
-        function() {
-            document.getElementById("locationResult")
-                .innerHTML = "Location permission denied. Select city manually.";
-        }
-    );
-}
-
-// SEARCH COLLEGES, HOSPITALS AND MALLS
-
-async function searchPlaces() {
-
-    let city = document.getElementById("city").value;
-    let category = document.getElementById("category").value;
-
-    let tag = "";
-
-    if(category === "college") {
-        tag = '["amenity"="college"]';
-    }
-    else if(category === "hospital") {
-        tag = '["amenity"="hospital"]';
-    }
-    else {
-        tag = '["shop"="mall"]';
-    }
-
-    document.getElementById("placeResults").innerHTML =
-        "Searching places...";
-
-    placeMarkers.clearLayers();
-
-    let query = `
-    [out:json][timeout:25];
-    area["name"="${city}"]["boundary"="administrative"]->.a;
-    (
-      node${tag}(area.a);
-      way${tag}(area.a);
-      relation${tag}(area.a);
-    );
-    out center tags;
-    `;
-
-    try {
-
-        let response = await fetch(
-            "https://overpass-api.de/api/interpreter",
-            {
-                method: "POST",
-                body: query
-            }
-        );
-
-        if (!response.ok) throw new Error("Search failed");
-
-        let data = await response.json();
-        let places = new Map();
-
-        data.elements.forEach(function(item) {
-
-            let name = item.tags?.name;
-            let lat = item.lat ?? item.center?.lat;
-            let lon = item.lon ?? item.center?.lon;
-
-            if(name && lat && lon && !places.has(name)) {
-                places.set(name, {name, lat, lon});
-            }
-        });
-
-        let results = [...places.values()].slice(0, 30);
-
-        if(results.length === 0) {
-            document.getElementById("placeResults")
-                .innerHTML = "No mapped places found. Try another category.";
-            return;
         }
 
-        document.getElementById("placeResults").innerHTML =
-            results.map(place =>
-                `<p onclick="zoomToPlace(${place.lat},${place.lon})">
-                📍 ${escapeText(place.name)}</p>`
-            ).join("");
 
-        results.forEach(place => {
-            L.marker([place.lat, place.lon])
-                .bindPopup(escapeText(place.name))
-                .addTo(placeMarkers);
+        // SELECT DEPARTMENT
+
+        async function selectDept(d, el) {
+
+            dept = d;
+
+            document.querySelectorAll('.chip').forEach(function(c) {
+
+                c.classList.remove('active');
+
+            });
+
+            if (el) el.classList.add('active');
+
+            document.getElementById('dept-name').innerText =
+                d + ' • Indoor Map';
+
+            var id = document.getElementById('sel-place').value;
+
+            try {
+
+                var res = await fetch(
+                    '/api/rooms?category=' + encodeURIComponent(currentCat) +
+                    '&place_id=' + encodeURIComponent(id) +
+                    '&department=' + encodeURIComponent(d)
+                );
+
+                var data = await res.json();
+
+                var s1 = document.getElementById('sel-start');
+
+                var s2 = document.getElementById('sel-end');
+
+                s1.innerHTML = '';
+
+                s2.innerHTML = '';
+
+                data.rooms.forEach(function(r, i) {
+
+                    s1.add(new Option(r, r));
+
+                    s2.add(new Option(r, r));
+
+                    if (i === data.rooms.length - 1) {
+
+                        s2.value = r;
+
+                    }
+
+                });
+
+                drawPreview();
+
+            } catch (error) {
+
+                console.error(error);
+
+            }
+
+        }
+
+
+        // DRAW PREVIEW MAP
+
+        function drawPreview() {
+
+            var c = document.getElementById('preview-canvas');
+
+            c.width = window.innerWidth;
+
+            c.height = window.innerHeight;
+
+            var ctx = c.getContext('2d');
+
+            ctx.fillStyle = '#eef2f6';
+
+            ctx.fillRect(0, 0, c.width, c.height);
+
+            ctx.strokeStyle = '#fff';
+
+            ctx.lineWidth = 24;
+
+            ctx.beginPath();
+
+            ctx.moveTo(c.width / 2, 100);
+
+            ctx.lineTo(c.width / 2, 420);
+
+            ctx.moveTo(30, 260);
+
+            ctx.lineTo(c.width - 30, 260);
+
+            ctx.stroke();
+
+
+            ctx.strokeStyle = '#1a73e8';
+
+            ctx.lineWidth = 8;
+
+            ctx.beginPath();
+
+            ctx.moveTo(c.width / 2, 360);
+
+            ctx.lineTo(c.width / 2, 260);
+
+            ctx.lineTo(c.width / 2 + 80, 260);
+
+            ctx.stroke();
+
+
+            ctx.fillStyle = '#ea4335';
+
+            ctx.beginPath();
+
+            ctx.arc(c.width / 2 + 80, 250, 12, 0, Math.PI * 2);
+
+            ctx.fill();
+
+
+            ctx.fillStyle = '#b91c1c';
+
+            ctx.font = 'bold 13px sans-serif';
+
+            ctx.fillText(
+                document.getElementById('sel-end').value || 'Destination',
+                c.width / 2 + 10,
+                228
+            );
+
+        }
+
+
+        // START NAVIGATION
+
+        async function startNav(withCam) {
+
+            var id = document.getElementById('sel-place').value;
+
+            var s = document.getElementById('sel-start').value;
+
+            var e = document.getElementById('sel-end').value;
+
+            if (!id || !s || !e) {
+
+                alert("Please select a place, start location and destination.");
+
+                return;
+
+            }
+
+            try {
+
+                var res = await fetch(
+                    '/api/navigate?category=' + encodeURIComponent(currentCat) +
+                    '&place_id=' + encodeURIComponent(id) +
+                    '&department=' + encodeURIComponent(dept) +
+                    '&start=' + encodeURIComponent(s) +
+                    '&end=' + encodeURIComponent(e)
+                );
+
+                var data = await res.json();
+
+                if (data.status === 'success') {
+
+                    document.getElementById('explore-screen').style.display = 'none';
+
+                    document.getElementById('nav-screen').style.display = 'flex';
+
+                    route = data.waypoints;
+
+                    idx = 0;
+
+                    loadStep(0);
+
+                    if (withCam) {
+
+                        await enableCam();
+
+                    } else {
+
+                        disableCam();
+
+                    }
+
+                    requestAnimationFrame(drawNav);
+
+                } else if (data.status === 'arrived') {
+
+                    alert(data.message);
+
+                } else {
+
+                    alert(data.message || "Navigation failed.");
+
+                }
+
+            } catch (error) {
+
+                alert("Unable to start navigation. Check your server.");
+
+                console.error(error);
+
+            }
+
+        }
+
+
+        // STOP NAVIGATION
+
+        function stopNav() {
+
+            disableCam();
+
+            document.getElementById('nav-screen').style.display = 'none';
+
+            document.getElementById('explore-screen').style.display = 'flex';
+
+        }
+
+
+        // CAMERA TOGGLE
+
+        async function toggleCam() {
+
+            if (camOn) {
+
+                disableCam();
+
+            } else {
+
+                await enableCam();
+
+            }
+
+        }
+
+
+        // ENABLE CAMERA
+
+        async function enableCam() {
+
+            try {
+
+                if (!navigator.mediaDevices ||
+                    !navigator.mediaDevices.getUserMedia) {
+
+                    alert("Camera requires HTTPS or localhost.");
+
+                    return;
+
+                }
+
+                stream = await navigator.mediaDevices.getUserMedia({
+
+                    video: {
+                        facingMode: {
+                            ideal: 'environment'
+                        }
+                    }
+
+                });
+
+                var v = document.getElementById('cam-feed');
+
+                v.srcObject = stream;
+
+                v.style.display = 'block';
+
+                document.getElementById('ar-overlay').style.display = 'flex';
+
+                document.getElementById('cam-btn').classList.add('active');
+
+                camOn = true;
+
+            } catch (e) {
+
+                alert('Camera permission needed');
+
+                console.error(e);
+
+            }
+
+        }
+
+
+        // DISABLE CAMERA
+
+        function disableCam() {
+
+            if (stream) {
+
+                stream.getTracks().forEach(function(t) {
+
+                    t.stop();
+
+                });
+
+                stream = null;
+
+            }
+
+            document.getElementById('cam-feed').style.display = 'none';
+
+            document.getElementById('ar-overlay').style.display = 'none';
+
+            document.getElementById('cam-btn').classList.remove('active');
+
+            camOn = false;
+
+        }
+
+
+        // DRAW NAVIGATION MAP
+
+        function drawNav() {
+
+            if (document.getElementById('nav-screen').style.display !== 'flex') {
+
+                return;
+
+            }
+
+            var c = document.getElementById('nav-canvas');
+
+            c.width = window.innerWidth;
+
+            c.height = window.innerHeight;
+
+            var ctx = c.getContext('2d');
+
+            ctx.fillStyle = '#0b2533';
+
+            ctx.fillRect(0, 0, c.width, c.height);
+
+            var cx = c.width / 2;
+
+            var cy = c.height * 0.68;
+
+
+            ctx.strokeStyle = '#163d52';
+
+            ctx.lineWidth = 30;
+
+            ctx.beginPath();
+
+            ctx.moveTo(cx, c.height);
+
+            ctx.lineTo(cx, 100);
+
+            ctx.moveTo(20, cy - 170);
+
+            ctx.lineTo(c.width - 20, cy - 170);
+
+            ctx.stroke();
+
+
+            if (route.length > 0 && idx < route.length) {
+
+                var len = Math.max(
+                    50,
+                    220 * (stepsLeft / totalSteps)
+                );
+
+                var dy = cy - len;
+
+
+                ctx.strokeStyle = '#38bdf8';
+
+                ctx.lineWidth = 4;
+
+                ctx.beginPath();
+
+                ctx.moveTo(cx, cy - 30);
+
+                ctx.lineTo(cx - 85, cy - 85);
+
+                ctx.lineTo(cx - 85, dy + 35);
+
+                ctx.lineTo(cx, dy);
+
+                ctx.stroke();
+
+
+                ctx.fillStyle = '#1e3a5f';
+
+                ctx.fillRect(cx - 160, cy - 110, 85, 24);
+
+                ctx.fillStyle = '#fff';
+
+                ctx.font = 'bold 11px sans-serif';
+
+                ctx.fillText('1 min slower', cx - 153, cy - 94);
+
+
+                ctx.strokeStyle = '#38bdf8';
+
+                ctx.lineWidth = 12;
+
+                ctx.lineCap = 'round';
+
+                ctx.beginPath();
+
+                ctx.moveTo(cx, cy);
+
+                ctx.lineTo(cx, dy);
+
+                ctx.stroke();
+
+
+                ctx.fillStyle = '#ef4444';
+
+                ctx.beginPath();
+
+                ctx.arc(cx, dy - 12, 13, 0, Math.PI * 2);
+
+                ctx.fill();
+
+
+                ctx.fillStyle = '#fff';
+
+                ctx.font = 'bold 14px sans-serif';
+
+                ctx.fillText(route[idx].to, cx - 70, dy - 30);
+
+            }
+
+
+            // USER LOCATION MARKER
+
+            ctx.fillStyle = '#fff';
+
+            ctx.beginPath();
+
+            ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+
+            ctx.fill();
+
+
+            ctx.fillStyle = '#1a73e8';
+
+            ctx.beginPath();
+
+            ctx.moveTo(cx, cy - 11);
+
+            ctx.lineTo(cx + 9, cy + 8);
+
+            ctx.lineTo(cx, cy + 4);
+
+            ctx.lineTo(cx - 9, cy + 8);
+
+            ctx.closePath();
+
+            ctx.fill();
+
+
+            if (camOn) {
+
+                var angle = ((heading + offset) % 360) - bearing;
+
+                document.getElementById('ar-arrow').style.transform =
+                    'perspective(400px) rotateX(45deg) rotateZ(' +
+                    (-angle) + 'deg)';
+
+            }
+
+            requestAnimationFrame(drawNav);
+
+        }
+
+
+        // VOICE INSTRUCTIONS
+
+        function speakText(t) {
+
+            lastVoice = t;
+
+            window.speechSynthesis.cancel();
+
+            window.speechSynthesis.speak(
+                new SpeechSynthesisUtterance(t)
+            );
+
+        }
+
+
+        // COMPASS ALIGNMENT
+
+        function alignCompass() {
+
+            offset = (bearing - heading + 360) % 360;
+
+            speakText('Aligned');
+
+        }
+
+
+        // LOAD NAVIGATION STEP
+
+        function loadStep(i) {
+
+            if (i >= route.length) {
+
+                document.getElementById('arrow-icon').innerText = '🏁';
+
+                document.getElementById('step-instr').innerText =
+                    'Destination reached';
+
+                document.getElementById('dest-title').innerText =
+                    'Arrived!';
+
+                document.getElementById('eta-val').innerText = '0 min';
+
+                document.getElementById('dist-val').innerText =
+                    '0 m • Arrived';
+
+                speakText('You have arrived at your destination');
+
+                route = [];
+
+                return;
+
+            }
+
+
+            var w = route[i];
+
+            stepsLeft = w.steps;
+
+            totalSteps = w.steps;
+
+            bearing = w.bearing;
+
+            var m = Math.round(stepsLeft * 0.7);
+
+
+            document.getElementById('arrow-icon').innerText =
+                w.instruction.toLowerCase().indexOf('right') > -1
+                    ? '↱'
+                    : w.instruction.toLowerCase().indexOf('left') > -1
+                    ? '↰'
+                    : '↑';
+
+
+            document.getElementById('step-instr').innerText =
+                w.instruction;
+
+            document.getElementById('dest-title').innerText =
+                'towards ' + w.to;
+
+            document.getElementById('eta-val').innerText =
+                Math.max(1, Math.ceil(m / 60)) + ' min';
+
+            document.getElementById('dist-val').innerText =
+                m + ' m • ' + stepsLeft + ' steps';
+
+            speakText(w.instruction);
+
+        }
+
+
+        // MANUAL STEP UPDATE
+
+        function addStep() {
+
+            if (route.length === 0 || stepsLeft <= 0) return;
+
+            stepsLeft--;
+
+            var m = Math.round(stepsLeft * 0.7);
+
+            document.getElementById('eta-val').innerText =
+                Math.max(1, Math.ceil(m / 60)) + ' min';
+
+            document.getElementById('dist-val').innerText =
+                m + ' m • ' + stepsLeft + ' steps';
+
+            if (stepsLeft === 0) {
+
+                idx++;
+
+                loadStep(idx);
+
+            }
+
+        }
+
+
+        // VOICE ROOM SEARCH
+
+        function voiceRoom() {
+
+            var SR =
+                window.SpeechRecognition ||
+                window.webkitSpeechRecognition;
+
+            if (!SR) {
+
+                return alert('Voice not supported');
+
+            }
+
+            var r = new SR();
+
+            r.lang = 'en-US';
+
+            speakText('Say destination room');
+
+            r.onresult = function(e) {
+
+                var txt = e.results[0][0].transcript.toLowerCase();
+
+                var opts = document.getElementById('sel-end').options;
+
+                for (var i = 0; i < opts.length; i++) {
+
+                    if (
+                        txt.indexOf(opts[i].value.toLowerCase()) > -1
+                    ) {
+
+                        document.getElementById('sel-end').value =
+                            opts[i].value;
+
+                        startNav(false);
+
+                        return;
+
+                    }
+
+                }
+
+                alert("Room not found. Please try again.");
+
+            };
+
+            r.start();
+
+        }
+
+
+        // DEVICE COMPASS
+
+        window.addEventListener('deviceorientation', function(e) {
+
+            if (e.alpha !== null) {
+
+                heading = 360 - e.alpha;
+
+            }
+
         });
 
-        map.fitBounds(
-            L.featureGroup(placeMarkers.getLayers()).getBounds().pad(0.15)
-        );
 
-        document.getElementById("mapResult").innerHTML =
-            "Found " + results.length + " mapped places in " + city;
+        // REDRAW ON SCREEN RESIZE
 
-    } catch(error) {
-        document.getElementById("placeResults")
-            .innerHTML = "Place search unavailable. Please try again.";
-    }
-}
+        window.addEventListener('resize', function() {
 
-function escapeText(text) {
-    return String(text).replace(/[&<>"']/g, c => ({
-        "&":"&amp;", "<":"&lt;", ">":"&gt;",
-        '"':"&quot;", "'":"&#39;"
-    }[c]));
-}
+            drawPreview();
 
-function zoomToPlace(lat, lon) {
-    map.setView([lat, lon], 17);
-}
+        });
 
-// SHOW COLLEGE DEPARTMENTS
-
-function showDepartments() {
-
-    let college = document.getElementById("college").value;
-
-    if(college === "pes") {
-
-        document.getElementById("departmentSection")
-            .classList.remove("hidden");
-
-        document.getElementById("mapResult").innerHTML =
-            "PES College of Engineering, Mandya selected.";
-
-    } else {
-        alert("Please select PES College of Engineering.");
-    }
-}
-
-// FLOOR AND ROOM DATA
-
-const floorData = {
-
-    "Ground Floor": [
-        "BS HOD Room",
-        "DS HOD Room",
-        "Lab"
-    ],
-
-    "First Floor": [
-        "Room 201",
-        "Room 202",
-        "Room 203",
-        "Room 204"
-    ],
-
-    "Second Floor": [
-        "Room 301",
-        "Room 302",
-        "Seminar Hall"
-    ]
-
-};
-
-// DISPLAY FLOORS
-
-function showFloors() {
-
-    document.getElementById("floorSection")
-        .classList.remove("hidden");
-
-    displayRooms();
-}
-
-// DISPLAY ROOMS
-
-function displayRooms() {
-
-    let floor = document.getElementById("floor").value;
-    let rooms = floorData[floor];
-
-    document.getElementById("rooms").innerHTML =
-        rooms.map(room =>
-            `<div class="room"
-             onclick="selectRoom('${room}')">
-             ${room}
-             </div>`
-        ).join("");
-
-    let options = rooms.map(room =>
-        `<option>${room}</option>`
-    ).join("");
-
-    document.getElementById("start").innerHTML = options;
-    document.getElementById("destination").innerHTML = options;
-}
-
-// SELECT ROOM
-
-function selectRoom(room) {
-
-    document.getElementById("destination").value = room;
-
-    document.querySelectorAll(".room").forEach(element => {
-        element.classList.toggle(
-            "selected",
-            element.textContent.trim() === room
-        );
-    });
-}
-
-// INDOOR NAVIGATION
-
-function navigateIndoor() {
-
-    let start = document.getElementById("start").value;
-    let destination = document.getElementById("destination").value;
-    let floor = document.getElementById("floor").value;
-    let department = document.getElementById("department").value;
-
-    if(start === destination) {
-        document.getElementById("routeResult").innerHTML =
-            "You are already at your destination.";
-        return;
-    }
-
-    let extra = "";
-
-    if(destination === "Seminar Hall") {
-        extra = " Seminar Hall is on the second floor, " +
-        "at the left-side last room beside Room 302.";
-    }
-
-    document.getElementById("routeResult").innerHTML = `
-        <h3>Indoor Navigation Route</h3>
-        Department: ${escapeText(department)}<br>
-        Floor: ${escapeText(floor)}<br>
-        Starting Point: ${escapeText(start)}<br>
-        Destination: ${escapeText(destination)}<br><br>
-        Route: ${escapeText(start)} → ${escapeText(destination)}
-        <br>${extra}
-        <br><br>
-        Follow the corridor towards your destination.
-        <br><small>
-        Demonstration route. Actual corridor paths require the
-        building floor-plan layout.
-        </small>
-    `;
-}
-
-</script>
+    </script>
 
 </body>
 </html>
