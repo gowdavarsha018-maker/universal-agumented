@@ -219,8 +219,9 @@ def find_shortest_path(graph, start, end):
     return None
 
 @app.get("/", response_class=HTMLResponse)
-async def home(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+async def home():
+    with open("templates/index.html", "r", encoding="utf-8") as f:
+        return HTMLResponse(content=f.read())
 
 @app.get("/api/nearby")
 async def get_nearby(category: str, lat: float = 12.5235, lon: float = 76.8950):
