@@ -1,6 +1,6 @@
 
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 import os
 import math
@@ -13,18 +13,7 @@ if os.path.exists("static"):
     app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
-# --------------------------------------------------
-# DEPARTMENT INDOOR MAP GRAPH
-# --------------------------------------------------
-
-def build_dept_graph(
-    ground_left1,
-    ground_left2,
-    ground_right,
-    top_right,
-    ground_left3=None,
-    ground_right2=None
-):
+def build_dept_graph(ground_left1, ground_left2, ground_right, top_right):
     rooms = [
         "Main Entrance",
         "Stairs (Ground Floor)",
@@ -41,12 +30,6 @@ def build_dept_graph(
         top_right
     ]
 
-    if ground_left3:
-        rooms.append(ground_left3)
-
-    if ground_right2:
-        rooms.append(ground_right2)
-
     graph = {
         "Main Entrance": {
             "Stairs (Ground Floor)": (
@@ -56,195 +39,77 @@ def build_dept_graph(
         },
 
         "Stairs (Ground Floor)": {
-            "Main Entrance": (
-                10, 180,
-                "Walk 10 steps back to Main Entrance."
-            ),
-            ground_left1: (
-                20, 270,
-                f"Turn left and walk 20 steps to {ground_left1}."
-            ),
-            ground_right: (
-                18, 90,
-                f"Turn right and walk 18 steps to {ground_right}."
-            ),
-            "Stairs (First Floor)": (
-                20, 0,
-                "Walk up the stairs to First Floor."
-            )
-        },
-
-        ground_left1: {
-            "Stairs (Ground Floor)": (
-                20, 90,
-                "Walk 20 steps right to Ground Floor Stairs."
-            ),
-            ground_left2: (
-                8, 270,
-                f"Walk 8 steps left to {ground_left2}."
-            )
+            "Main Entrance": (10, 180, "Walk 10 steps back to Main Entrance."),
+            ground_left2: (12, 270, f"Turn left and walk 12 steps to {ground_left2}."),
+            ground_left1: (20, 270, f"Turn left and walk 20 steps to {ground_left1}."),
+            ground_right: (18, 90, f"Turn right and walk 18 steps to {ground_right}."),
+            "Stairs (First Floor)": (20, 0, "Walk up the stairs to First Floor.")
         },
 
         ground_left2: {
-            ground_left1: (
-                8, 90,
-                f"Walk 8 steps right to {ground_left1}."
-            ),
-            "Stairs (Ground Floor)": (
-                12, 90,
-                "Walk towards Ground Floor Stairs."
-            )
+            "Stairs (Ground Floor)": (12, 90, "Exit and walk 12 steps right to Stairs."),
+            ground_left1: (8, 270, f"Walk 8 steps left to {ground_left1}.")
+        },
+
+        ground_left1: {
+            ground_left2: (8, 90, f"Walk 8 steps right to {ground_left2}."),
+            "Stairs (Ground Floor)": (20, 90, "Walk 20 steps right to Stairs.")
         },
 
         ground_right: {
-            "Stairs (Ground Floor)": (
-                18, 270,
-                f"Exit {ground_right} and walk left to Stairs."
-            )
+            "Stairs (Ground Floor)": (18, 270, f"Exit {ground_right} and walk 18 steps left to Stairs.")
         },
 
         "Stairs (First Floor)": {
-            "Stairs (Ground Floor)": (
-                20, 180,
-                "Walk down the stairs to Ground Floor."
-            ),
-            "201 (Class Room)": (
-                18, 270,
-                "Turn left on First Floor and walk 18 steps to Room 201."
-            ),
-            "202 (Class Room)": (
-                14, 90,
-                "Turn right on First Floor and walk 14 steps to Room 202."
-            ),
-            "203 (Class Room)": (
-                22, 90,
-                "Turn right on First Floor and walk 22 steps to Room 203."
-            ),
-            "Stairs (Second Floor)": (
-                20, 0,
-                "Walk up the stairs to Second Floor."
-            )
+            "Stairs (Ground Floor)": (20, 180, "Walk down the stairs to Ground Floor."),
+            "201 (Class Room)": (18, 270, "Turn left on First Floor and walk 18 steps to Room 201."),
+            "202 (Class Room)": (14, 90, "Turn right on First Floor and walk 14 steps to Room 202."),
+            "203 (Class Room)": (22, 90, "Turn right on First Floor and walk 22 steps to Room 203."),
+            "Stairs (Second Floor)": (20, 0, "Walk up the stairs to Second Floor.")
         },
 
         "201 (Class Room)": {
-            "Stairs (First Floor)": (
-                18, 90,
-                "Exit Room 201 and walk right to Stairs."
-            )
+            "Stairs (First Floor)": (18, 90, "Exit Room 201 and walk right to Stairs.")
         },
 
         "202 (Class Room)": {
-            "Stairs (First Floor)": (
-                14, 270,
-                "Exit Room 202 and walk left to Stairs."
-            ),
-            "203 (Class Room)": (
-                8, 90,
-                "Walk 8 steps right to Room 203."
-            )
+            "Stairs (First Floor)": (14, 270, "Exit Room 202 and walk left to Stairs."),
+            "203 (Class Room)": (8, 90, "Walk 8 steps right to Room 203.")
         },
 
         "203 (Class Room)": {
-            "202 (Class Room)": (
-                8, 270,
-                "Walk 8 steps left to Room 202."
-            ),
-            "Stairs (First Floor)": (
-                22, 270,
-                "Walk left to Stairs."
-            )
+            "202 (Class Room)": (8, 270, "Walk 8 steps left to Room 202."),
+            "Stairs (First Floor)": (22, 270, "Walk left to Stairs.")
         },
 
         "Stairs (Second Floor)": {
-            "Stairs (First Floor)": (
-                20, 180,
-                "Walk down the stairs to First Floor."
-            ),
-            "301 (Class Room)": (
-                18, 270,
-                "Turn left on Second Floor and walk 18 steps to Room 301."
-            ),
-            "302 (Class Room)": (
-                14, 90,
-                "Turn right on Second Floor and walk 14 steps to Room 302."
-            ),
-            top_right: (
-                22, 90,
-                f"Turn right and walk 22 steps to {top_right}."
-            )
+            "Stairs (First Floor)": (20, 180, "Walk down the stairs to First Floor."),
+            "301 (Class Room)": (18, 270, "Turn left on Second Floor and walk 18 steps to Room 301."),
+            "302 (Class Room)": (14, 90, "Turn right on Second Floor and walk 14 steps to Room 302."),
+            top_right: (22, 90, f"Turn right and walk 22 steps past 302 to {top_right}.")
         },
 
         "301 (Class Room)": {
-            "Stairs (Second Floor)": (
-                18, 90,
-                "Exit Room 301 and walk right to Stairs."
-            )
+            "Stairs (Second Floor)": (18, 90, "Exit Room 301 and walk right to Stairs.")
         },
 
         "302 (Class Room)": {
-            "Stairs (Second Floor)": (
-                14, 270,
-                "Exit Room 302 and walk left to Stairs."
-            ),
-            top_right: (
-                8, 90,
-                f"Walk 8 steps right to {top_right}."
-            )
+            "Stairs (Second Floor)": (14, 270, "Exit Room 302 and walk left to Stairs."),
+            top_right: (8, 90, f"Walk 8 steps right to {top_right}.")
         },
 
         top_right: {
-            "302 (Class Room)": (
-                8, 270,
-                "Walk 8 steps left to Room 302."
-            ),
-            "Stairs (Second Floor)": (
-                22, 270,
-                "Walk left to Stairs."
-            )
+            "302 (Class Room)": (8, 270, "Walk 8 steps left to Room 302."),
+            "Stairs (Second Floor)": (22, 270, "Walk left to Stairs.")
         }
     }
 
-    # Add third room on the left side of Ground Floor
-    if ground_left3:
-        graph[ground_left2][ground_left3] = (
-            8, 270,
-            f"Walk 8 steps left to {ground_left3}."
-        )
-
-        graph[ground_left3] = {
-            ground_left2: (
-                8, 90,
-                f"Walk 8 steps right to {ground_left2}."
-            )
-        }
-
-    # Add second room on the right side of Ground Floor
-    if ground_right2:
-        graph[ground_right][ground_right2] = (
-            8, 90,
-            f"Walk 8 steps right to {ground_right2}."
-        )
-
-        graph[ground_right2] = {
-            ground_right: (
-                8, 270,
-                f"Walk 8 steps left to {ground_right}."
-            ),
-            "Stairs (Ground Floor)": (
-                26, 270,
-                "Walk left towards Ground Floor Stairs."
-            )
-        }
-
-    return {
-        "rooms": rooms,
-        "graph": graph
-    }
+    return {"rooms": rooms, "graph": graph}
 
 
-# --------------------------------------------------
+# ==========================================
 # PLACES DATABASE
-# --------------------------------------------------
+# ==========================================
 
 PLACES_DB = {
 
@@ -260,40 +125,37 @@ PLACES_DB = {
 
                 "Data Science": build_dept_graph(
                     "BS HOD Room",
-                    "Office Room",
+                    "DS HOD Room",
                     "DS Lab",
-                    "Seminar Hall",
-                    ground_left3="DS HOD Room",
-                    ground_right2="Placement Class Room"
+                    "Seminar Hall"
                 ),
 
                 "EEE Department": build_dept_graph(
                     "EEE HOD Room",
-                    "EEE Office Room",
                     "EEE Lab",
+                    "Project Room",
                     "Seminar Hall"
                 ),
 
                 "Civil Department": build_dept_graph(
                     "Civil HOD Room",
-                    "Civil Office Room",
                     "Civil Lab",
+                    "Survey Lab",
                     "CAD Lab"
                 ),
 
                 "CRC Department": build_dept_graph(
                     "CRC HOD Room",
-                    "CRC Office Room",
                     "CRC Lab",
-                    "Research Room"
+                    "Research Room",
+                    "Seminar Hall"
                 ),
 
                 "GBL Department": build_dept_graph(
-                    "Principal Room",
-                    "GBL Office Room",
+                    "Principle Room",
                     "Computer Lab",
-                    "Library",
-                    ground_right2="Placement Class Room"
+                    "Placement Class Room",
+                    "Library"
                 )
             }
         },
@@ -305,6 +167,7 @@ PLACES_DB = {
             "lon": 76.8951,
 
             "departments": {
+
                 "Science Block": build_dept_graph(
                     "Admin Office",
                     "Physics Lab",
@@ -321,6 +184,7 @@ PLACES_DB = {
             "lon": 76.9012,
 
             "departments": {
+
                 "Academic Block": build_dept_graph(
                     "Dean Office",
                     "Anatomy Lab",
@@ -330,10 +194,6 @@ PLACES_DB = {
             }
         }
     ],
-
-    # --------------------------------------------------
-    # HOSPITAL
-    # --------------------------------------------------
 
     "Hospital": [
 
@@ -358,60 +218,32 @@ PLACES_DB = {
                     "graph": {
 
                         "Main Reception": {
-                            "General OPD": (
-                                15, 0,
-                                "Walk straight 15 steps to General OPD."
-                            ),
-                            "Pharmacy": (
-                                12, 90,
-                                "Turn right to Pharmacy."
-                            ),
-                            "Emergency Ward": (
-                                20, 270,
-                                "Turn left to Emergency Ward."
-                            )
+                            "General OPD": (15, 0, "Walk straight 15 steps to General OPD."),
+                            "Pharmacy": (12, 90, "Turn right to Pharmacy."),
+                            "Emergency Ward": (20, 270, "Turn left to Emergency Ward.")
                         },
 
                         "General OPD": {
-                            "Main Reception": (
-                                15, 180,
-                                "Walk back to Reception."
-                            ),
-                            "X-Ray Lab": (
-                                18, 90,
-                                "Turn right to X-Ray Lab."
-                            )
+                            "Main Reception": (15, 180, "Walk back to Reception."),
+                            "X-Ray Lab": (18, 90, "Turn right to X-Ray Lab.")
                         },
 
                         "Pharmacy": {
-                            "Main Reception": (
-                                12, 270,
-                                "Walk back to Reception."
-                            )
+                            "Main Reception": (12, 270, "Walk back to Reception.")
                         },
 
                         "X-Ray Lab": {
-                            "General OPD": (
-                                18, 270,
-                                "Walk back to General OPD."
-                            )
+                            "General OPD": (18, 270, "Walk back to General OPD.")
                         },
 
                         "Emergency Ward": {
-                            "Main Reception": (
-                                20, 90,
-                                "Walk back to Reception."
-                            )
+                            "Main Reception": (20, 90, "Walk back to Reception.")
                         }
                     }
                 }
             }
         }
     ],
-
-    # --------------------------------------------------
-    # MALL
-    # --------------------------------------------------
 
     "Mall": [
 
@@ -436,60 +268,32 @@ PLACES_DB = {
                     "graph": {
 
                         "Atrium Entrance": {
-                            "Fashion Store": (
-                                15, 90,
-                                "Turn right to Fashion Store."
-                            ),
-                            "Electronics Zone": (
-                                22, 0,
-                                "Go up to Electronics Zone."
-                            )
+                            "Fashion Store": (15, 90, "Turn right to Fashion Store."),
+                            "Electronics Zone": (22, 0, "Go up to Electronics Zone.")
                         },
 
                         "Fashion Store": {
-                            "Atrium Entrance": (
-                                15, 270,
-                                "Walk back to Atrium."
-                            )
+                            "Atrium Entrance": (15, 270, "Walk back to Atrium.")
                         },
 
                         "Electronics Zone": {
-                            "Atrium Entrance": (
-                                22, 180,
-                                "Go down to Atrium."
-                            ),
-                            "Food Court": (
-                                20, 0,
-                                "Go up to Food Court."
-                            )
+                            "Atrium Entrance": (22, 180, "Go down to Atrium."),
+                            "Food Court": (20, 0, "Go up to Food Court.")
                         },
 
                         "Food Court": {
-                            "Electronics Zone": (
-                                20, 180,
-                                "Go down to Electronics."
-                            ),
-                            "Gaming Zone": (
-                                12, 90,
-                                "Turn right to Gaming Zone."
-                            )
+                            "Electronics Zone": (20, 180, "Go down to Electronics."),
+                            "Gaming Zone": (12, 90, "Turn right to Gaming Zone.")
                         },
 
                         "Gaming Zone": {
-                            "Food Court": (
-                                12, 270,
-                                "Walk back to Food Court."
-                            )
+                            "Food Court": (12, 270, "Walk back to Food Court.")
                         }
                     }
                 }
             }
         }
     ],
-
-    # --------------------------------------------------
-    # THEATRE
-    # --------------------------------------------------
 
     "Theatre": [
 
@@ -513,39 +317,21 @@ PLACES_DB = {
                     "graph": {
 
                         "Ticket Counter": {
-                            "Snack Bar": (
-                                12, 0,
-                                "Walk straight to Snack Bar."
-                            ),
-                            "Screen 1 Balcony": (
-                                18, 90,
-                                "Turn right to Screen 1."
-                            )
+                            "Snack Bar": (12, 0, "Walk straight to Snack Bar."),
+                            "Screen 1 Balcony": (18, 90, "Turn right to Screen 1.")
                         },
 
                         "Snack Bar": {
-                            "Ticket Counter": (
-                                12, 180,
-                                "Walk back to Ticket Counter."
-                            ),
-                            "Screen 2 Gold": (
-                                15, 270,
-                                "Turn left to Screen 2."
-                            )
+                            "Ticket Counter": (12, 180, "Walk back to Ticket Counter."),
+                            "Screen 2 Gold": (15, 270, "Turn left to Screen 2.")
                         },
 
                         "Screen 1 Balcony": {
-                            "Ticket Counter": (
-                                18, 270,
-                                "Walk back to Ticket Counter."
-                            )
+                            "Ticket Counter": (18, 270, "Walk back to Ticket Counter.")
                         },
 
                         "Screen 2 Gold": {
-                            "Snack Bar": (
-                                15, 90,
-                                "Walk back to Snack Bar."
-                            )
+                            "Snack Bar": (15, 90, "Walk back to Snack Bar.")
                         }
                     }
                 }
@@ -555,9 +341,9 @@ PLACES_DB = {
 }
 
 
-# --------------------------------------------------
-# DISTANCE CALCULATION
-# --------------------------------------------------
+# ==========================================
+# HAVERSINE DISTANCE CALCULATION
+# ==========================================
 
 def haversine_distance(lat1, lon1, lat2, lon2):
 
@@ -567,97 +353,108 @@ def haversine_distance(lat1, lon1, lat2, lon2):
     dlon = math.radians(lon2 - lon1)
 
     a = (
-        math.sin(dlat / 2) ** 2
-        + math.cos(math.radians(lat1))
-        * math.cos(math.radians(lat2))
-        * math.sin(dlon / 2) ** 2
+        math.sin(dlat / 2)**2
+        +
+        math.cos(math.radians(lat1))
+        *
+        math.cos(math.radians(lat2))
+        *
+        math.sin(dlon / 2)**2
     )
 
-    distance = R * (
-        2 * math.atan2(
-            math.sqrt(a),
-            math.sqrt(1 - a)
-        )
+    return round(
+        R * (2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))),
+        2
     )
 
-    return round(distance, 2)
 
-
-# --------------------------------------------------
+# ==========================================
 # DIJKSTRA SHORTEST PATH ALGORITHM
-# --------------------------------------------------
+# ==========================================
 
-def find_shortest_path(graph, start, end):
+def dijkstra_shortest_path(graph, start, end):
 
-    if start not in graph or end not in graph:
-        return None
+    if not graph or start not in graph or end not in graph:
+        return None, 0
 
-    queue = [(0, start, [])]
+    distances = {
+        node: float('inf')
+        for node in graph
+    }
+
+    distances[start] = 0
+
+    pq = [(0, start, [])]
+
     visited = set()
 
-    while queue:
+    while pq:
 
-        cost, current, path = heapq.heappop(queue)
+        current_dist, current_node, path = heapq.heappop(pq)
 
-        if current in visited:
+        if current_node in visited:
             continue
 
-        visited.add(current)
+        visited.add(current_node)
 
-        if current == end:
-            return path
+        if current_node == end:
+            return path, current_dist
 
-        for neighbor, (
-            steps,
-            bearing,
-            instruction
-        ) in graph[current].items():
+        for neighbor, (steps, bearing, instruction) in graph.get(current_node, {}).items():
 
             if neighbor not in visited:
 
-                new_path = path + [{
-                    "from": current,
-                    "to": neighbor,
-                    "steps": steps,
-                    "bearing": bearing,
-                    "instruction": instruction
-                }]
+                new_dist = current_dist + steps
 
-                heapq.heappush(
-                    queue,
-                    (
-                        cost + steps,
-                        neighbor,
-                        new_path
+                if new_dist < distances.get(neighbor, float('inf')):
+
+                    distances[neighbor] = new_dist
+
+                    heapq.heappush(
+                        pq,
+                        (
+                            new_dist,
+                            neighbor,
+                            path + [{
+                                "from": current_node,
+                                "to": neighbor,
+                                "steps": steps,
+                                "bearing": bearing,
+                                "instruction": instruction
+                            }]
+                        )
                     )
-                )
 
-    return None
+    return None, 0
 
 
-# --------------------------------------------------
+# ==========================================
 # HOME PAGE
-# --------------------------------------------------
+# ==========================================
 
 @app.get("/", response_class=HTMLResponse)
 async def home():
 
-    with open(
-        "templates/index.html",
-        "r",
-        encoding="utf-8"
-    ) as f:
+    try:
 
-        return HTMLResponse(content=f.read())
+        with open("templates/index.html", "r", encoding="utf-8") as f:
+            return HTMLResponse(content=f.read())
+
+    except Exception as e:
+
+        return HTMLResponse(
+            content=f"Error loading index.html: {e}",
+            status_code=500
+        )
 
 
-# --------------------------------------------------
+# ==========================================
 # NEARBY PLACES API
-# --------------------------------------------------
+# ==========================================
 
 @app.get("/api/nearby")
 async def get_nearby(
-    category: str,
+    category: str = "College",
     lat: float = 12.5235,
     lon: float = 76.8950
 ):
@@ -680,114 +477,120 @@ async def get_nearby(
             "id": p["id"],
             "name": p["name"],
             "distance_km": dist,
-            "departments": list(
-                p["departments"].keys()
-            )
+            "departments": list(p["departments"].keys())
 
         })
 
-    result.sort(
-        key=lambda x: x["distance_km"]
+    result.sort(key=lambda x: x["distance_km"])
+
+    return JSONResponse(
+        content={"places": result}
     )
 
-    return {
-        "places": result
-    }
 
-
-# --------------------------------------------------
+# ==========================================
 # ROOMS API
-# --------------------------------------------------
+# ==========================================
 
 @app.get("/api/rooms")
 async def get_rooms(
-    category: str,
-    place_id: str,
-    department: str
+    category: str = "College",
+    place_id: str = "",
+    department: str = ""
 ):
 
     for p in PLACES_DB.get(category, []):
 
         if p["id"] == place_id:
 
-            department_data = p["departments"].get(
-                department,
-                {}
+            return JSONResponse(
+                content={
+                    "rooms": p["departments"].get(department, {}).get("rooms", [])
+                }
             )
 
-            return {
-                "rooms": department_data.get(
-                    "rooms",
-                    []
-                )
-            }
-
-    return {
-        "rooms": []
-    }
+    return JSONResponse(
+        content={"rooms": []}
+    )
 
 
-# --------------------------------------------------
-# INDOOR NAVIGATION API
-# --------------------------------------------------
+# ==========================================
+# NAVIGATION API
+# ==========================================
 
 @app.get("/api/navigate")
 async def navigate(
-    category: str,
-    place_id: str,
-    department: str,
-    start: str,
-    end: str
+    category: str = "College",
+    place_id: str = "",
+    department: str = "",
+    start: str = "",
+    end: str = ""
 ):
+
+    if not start or not end:
+
+        return JSONResponse(
+            content={
+                "status": "error",
+                "message": "Please select both Start and Destination rooms."
+            }
+        )
 
     if start == end:
 
-        return {
-            "status": "arrived",
-            "message": "You are already at this location."
-        }
+        return JSONResponse(
+            content={
+                "status": "arrived",
+                "message": "You are already at this location."
+            }
+        )
 
     for p in PLACES_DB.get(category, []):
 
         if p["id"] == place_id:
 
-            department_data = p["departments"].get(
-                department,
-                {}
-            )
+            graph = p["departments"].get(department, {}).get("graph", {})
 
-            graph = department_data.get(
-                "graph",
-                {}
-            )
-
-            path = find_shortest_path(
+            path, total_steps = dijkstra_shortest_path(
                 graph,
                 start,
                 end
             )
 
-            if path is not None:
+            if path:
 
-                return {
-                    "status": "success",
-                    "waypoints": path
+                return JSONResponse(
+                    content={
+
+                        "status": "success",
+
+                        "algorithm": "Dijkstra's Shortest Path",
+
+                        "total_steps": total_steps,
+
+                        "waypoints": path
+
+                    }
+                )
+
+            return JSONResponse(
+                content={
+                    "status": "error",
+                    "message": "No path found between selected rooms."
                 }
+            )
 
-            return {
-                "status": "error",
-                "message": "Path not mapped."
-            }
-
-    return {
-        "status": "error",
-        "message": "Place not found."
-    }
+    return JSONResponse(
+        content={
+            "status": "error",
+            "message": "Place not found."
+        }
+    )
 
 
-# --------------------------------------------------
-# RUN SERVER
-# --------------------------------------------------
+# ==========================================
+# RUN FASTAPI SERVER
+# ==========================================
 
 if __name__ == "__main__":
 
