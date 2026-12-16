@@ -1,10 +1,13 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
     <title>Universal Indoor Maps & AR</title>
+
     <link rel="manifest" href="/static/manifest.json">
     <meta name="theme-color" content="#0d6548">
 
@@ -18,7 +21,7 @@
 
         body {
             overflow: hidden;
-            background: #0b2533;
+            background: #e2e8f0;
             color: #202124;
         }
 
@@ -237,8 +240,13 @@
             height: 120px;
             background: rgba(56, 189, 248, 0.85);
             clip-path: polygon(
-                50% 0%, 100% 60%, 70% 60%,
-                70% 100%, 30% 100%, 30% 60%, 0% 60%
+                50% 0%,
+                100% 60%,
+                70% 60%,
+                70% 100%,
+                30% 100%,
+                30% 60%,
+                0% 60%
             );
             transform: perspective(400px) rotateX(45deg);
             box-shadow: 0 0 25px #38bdf8;
@@ -380,17 +388,27 @@
             </div>
 
             <div class="cat-row">
+
                 <div class="cat-pill active"
-                     onclick="selectCategory('College', this)">🎓 Colleges</div>
+                     onclick="selectCategory('College', this)">
+                    🎓 Colleges
+                </div>
 
                 <div class="cat-pill"
-                     onclick="selectCategory('Hospital', this)">🏥 Hospitals</div>
+                     onclick="selectCategory('Hospital', this)">
+                    🏥 Hospitals
+                </div>
 
                 <div class="cat-pill"
-                     onclick="selectCategory('Mall', this)">🛍️ Malls</div>
+                     onclick="selectCategory('Mall', this)">
+                    🛍️ Malls
+                </div>
 
                 <div class="cat-pill"
-                     onclick="selectCategory('Theatre', this)">🎬 Theatres</div>
+                     onclick="selectCategory('Theatre', this)">
+                    🎬 Theatres
+                </div>
+
             </div>
 
             <div class="chips" id="dept-chips"></div>
@@ -422,6 +440,7 @@
             </div>
 
             <div class="actions">
+
                 <button class="btn-start" onclick="startNav(false)">
                     ➤ Start
                 </button>
@@ -429,9 +448,11 @@
                 <button class="btn-ar" onclick="startNav(true)">
                     📷 Live AR
                 </button>
+
             </div>
 
         </div>
+
     </div>
 
 
@@ -452,7 +473,10 @@
             <div class="turn-arrow" id="arrow-icon">↑</div>
 
             <div>
-                <div class="towards" id="step-instr">Walk straight</div>
+                <div class="towards" id="step-instr">
+                    Walk straight
+                </div>
+
                 <div class="dest-heading" id="dest-title">
                     towards Destination
                 </div>
@@ -482,11 +506,15 @@
 
         <div class="black-footer">
 
-            <button class="close-btn" onclick="stopNav()">✕</button>
+            <button class="close-btn" onclick="stopNav()">
+                ✕
+            </button>
 
             <div>
                 <div class="eta-time" id="eta-val">1 min</div>
-                <div class="eta-dist" id="dist-val">14 m • 20 steps</div>
+                <div class="eta-dist" id="dist-val">
+                    14 m • 20 steps
+                </div>
             </div>
 
             <button class="step-btn" onclick="addStep()">
@@ -503,11 +531,11 @@
         // GLOBAL VARIABLES
 
         var currentCat = "College";
-        var places = [];
+        var places = new Array();
         var dept = "";
-        var route = [];
-        var idx = 0;
+        var route = new Array();
 
+        var idx = 0;
         var stepsLeft = 0;
         var totalSteps = 1;
 
@@ -525,25 +553,28 @@
         // DEPARTMENT MAP IMAGES
 
         var deptImages = {
+
             "Data Science": new Image(),
             "EEE Department": new Image(),
             "Civil Department": new Image(),
             "CRC Department": new Image(),
             "GBL Department": new Image()
+
         };
 
-        deptImages["Data Science"].src = "/static/ds_map.png";
-        deptImages["EEE Department"].src = "/static/eee_map.png";
-        deptImages["Civil Department"].src = "/static/civil_map.png";
-        deptImages["CRC Department"].src = "/static/crc_map.png";
-        deptImages["GBL Department"].src = "/static/gbl_map.png";
+        deptImages["Data Science"].src = "/static/ds_map.png?v=2";
+        deptImages["EEE Department"].src = "/static/eee_map.png?v=2";
+        deptImages["Civil Department"].src = "/static/civil_map.png?v=2";
+        deptImages["CRC Department"].src = "/static/crc_map.png?v=2";
+        deptImages["GBL Department"].src = "/static/gbl_map.png?v=2";
 
 
-        // ROOM COORDINATES
+        // SHARED ROOM COORDINATES
 
         var sharedCoords = {
 
             "Main Entrance": { x: 0.50, y: 0.86 },
+
             "Stairs (Ground Floor)": { x: 0.50, y: 0.72 },
 
             "BS HOD Room": { x: 0.19, y: 0.72 },
@@ -551,13 +582,9 @@
             "Civil HOD Room": { x: 0.19, y: 0.72 },
             "CRC HOD Room": { x: 0.19, y: 0.72 },
             "Principal Room": { x: 0.19, y: 0.72 },
+            "Principle Room": { x: 0.19, y: 0.72 },
 
             "DS HOD Room": { x: 0.36, y: 0.72 },
-            "Office Room": { x: 0.36, y: 0.72 },
-            "EEE Office Room": { x: 0.36, y: 0.72 },
-            "Civil Office Room": { x: 0.36, y: 0.72 },
-            "CRC Office Room": { x: 0.36, y: 0.72 },
-            "GBL Office Room": { x: 0.36, y: 0.72 },
 
             "EEE Lab": { x: 0.36, y: 0.72 },
             "Civil Lab": { x: 0.36, y: 0.72 },
@@ -571,24 +598,31 @@
             "Placement Class Room": { x: 0.74, y: 0.72 },
 
             "Stairs (First Floor)": { x: 0.50, y: 0.48 },
+
             "201 (Class Room)": { x: 0.28, y: 0.45 },
             "202 (Class Room)": { x: 0.66, y: 0.45 },
             "203 (Class Room)": { x: 0.83, y: 0.45 },
 
             "Stairs (Second Floor)": { x: 0.50, y: 0.23 },
+
             "301 (Class Room)": { x: 0.28, y: 0.20 },
             "302 (Class Room)": { x: 0.66, y: 0.20 },
+
             "Seminar Hall": { x: 0.83, y: 0.20 },
             "CAD Lab": { x: 0.83, y: 0.20 },
             "Library": { x: 0.83, y: 0.20 }
+
         };
 
 
         // PAGE LOAD
 
         window.onload = function() {
+
             drawPreview();
+
             loadPlaces("College");
+
         };
 
 
@@ -599,7 +633,9 @@
             currentCat = cat;
 
             document.querySelectorAll('.cat-pill').forEach(function(p) {
+
                 p.classList.remove('active');
+
             });
 
             if (el) {
@@ -607,6 +643,7 @@
             }
 
             loadPlaces(cat);
+
         }
 
 
@@ -630,28 +667,42 @@
                 places = data.places || [];
 
                 var sel = document.getElementById('sel-place');
+
                 sel.innerHTML = '';
 
                 places.forEach(function(p) {
+
                     sel.add(new Option(
                         p.name + ' (' + p.distance_km + ' km)',
                         p.id
                     ));
+
                 });
 
                 if (places.length > 0) {
+
                     onPlaceChange();
+
                 } else {
+
                     document.getElementById('place-name').innerText =
                         "No places found";
 
                     document.getElementById('dept-chips').innerHTML = '';
+
+                    document.getElementById('sel-start').innerHTML = '';
+                    document.getElementById('sel-end').innerHTML = '';
+
                 }
 
             } catch (error) {
+
                 console.error(error);
+
                 alert("Unable to load places. Check your backend server.");
+
             }
+
         }
 
 
@@ -660,8 +711,10 @@
         function onPlaceChange() {
 
             var p = places.find(function(x) {
+
                 return String(x.id) ===
                     document.getElementById('sel-place').value;
+
             });
 
             if (!p) return;
@@ -669,6 +722,7 @@
             document.getElementById('place-name').innerText = p.name;
 
             var box = document.getElementById('dept-chips');
+
             box.innerHTML = '';
 
             (p.departments || []).forEach(function(d, i) {
@@ -676,19 +730,25 @@
                 var c = document.createElement('div');
 
                 c.className = 'chip' + (i === 0 ? ' active' : '');
+
                 c.innerText = d;
 
                 c.onclick = function() {
+
                     selectDept(d, c);
+
                 };
 
                 box.appendChild(c);
 
                 if (i === 0) {
+
                     selectDept(d, c);
+
                 }
 
             });
+
         }
 
 
@@ -699,7 +759,9 @@
             dept = d;
 
             document.querySelectorAll('.chip').forEach(function(c) {
+
                 c.classList.remove('active');
+
             });
 
             if (el) {
@@ -745,9 +807,13 @@
                 drawPreview();
 
             } catch (error) {
+
                 console.error(error);
+
                 alert("Unable to load rooms.");
+
             }
+
         }
 
 
@@ -763,6 +829,7 @@
             var ctx = c.getContext('2d');
 
             ctx.fillStyle = '#eef2f6';
+
             ctx.fillRect(0, 0, c.width, c.height);
 
             var activeImg = deptImages[dept];
@@ -781,6 +848,7 @@
             } else {
 
                 ctx.strokeStyle = '#ffffff';
+
                 ctx.lineWidth = 24;
 
                 ctx.beginPath();
@@ -792,7 +860,9 @@
                 ctx.lineTo(c.width - 30, 260);
 
                 ctx.stroke();
+
             }
+
         }
 
 
@@ -800,25 +870,40 @@
 
         async function requestMotionSensors() {
 
-            if (typeof DeviceMotionEvent !== 'undefined' &&
-                typeof DeviceMotionEvent.requestPermission === 'function') {
+            if (
+                typeof DeviceMotionEvent !== 'undefined' &&
+                typeof DeviceMotionEvent.requestPermission === 'function'
+            ) {
 
                 try {
+
                     await DeviceMotionEvent.requestPermission();
+
                 } catch (e) {
+
                     console.log(e);
+
                 }
+
             }
 
-            if (typeof DeviceOrientationEvent !== 'undefined' &&
-                typeof DeviceOrientationEvent.requestPermission === 'function') {
+            if (
+                typeof DeviceOrientationEvent !== 'undefined' &&
+                typeof DeviceOrientationEvent.requestPermission === 'function'
+            ) {
 
                 try {
+
                     await DeviceOrientationEvent.requestPermission();
+
                 } catch (e) {
+
                     console.log(e);
+
                 }
+
             }
+
         }
 
 
@@ -829,12 +914,17 @@
             await requestMotionSensors();
 
             var id = document.getElementById('sel-place').value;
+
             var s = document.getElementById('sel-start').value;
+
             var e = document.getElementById('sel-end').value;
 
             if (!id || !s || !e) {
-                alert("Please select a place, start location and destination.");
+
+                alert("Please select place, start location and destination.");
+
                 return;
+
             }
 
             try {
@@ -847,39 +937,50 @@
                     '&end=' + encodeURIComponent(e)
                 );
 
+                if (!res.ok) {
+                    throw new Error("Navigation request failed");
+                }
+
                 var data = await res.json();
 
-                if (data.status === 'success' ||
-                    data.status === 'arrived') {
+                if (data.status === 'success' || data.status === 'arrived') {
 
                     document.getElementById('explore-screen').style.display = 'none';
+
                     document.getElementById('nav-screen').style.display = 'flex';
 
                     route = data.waypoints || [];
+
                     idx = 0;
 
-                    if (data.status === 'arrived' || route.length === 0) {
-                        loadStep(0);
-                    } else {
-                        loadStep(0);
-                    }
+                    loadStep(0);
 
                     if (withCam) {
+
                         await enableCam();
+
                     } else {
+
                         disableCam();
+
                     }
 
                     requestAnimationFrame(drawNav);
 
                 } else {
+
                     alert(data.message || "Route not found.");
+
                 }
 
             } catch (error) {
+
                 console.error(error);
+
                 alert("Navigation failed. Check your backend server.");
+
             }
+
         }
 
 
@@ -890,12 +991,15 @@
             disableCam();
 
             route = [];
+
             idx = 0;
 
             document.getElementById('nav-screen').style.display = 'none';
+
             document.getElementById('explore-screen').style.display = 'flex';
 
             drawPreview();
+
         }
 
 
@@ -904,10 +1008,15 @@
         async function toggleCam() {
 
             if (camOn) {
+
                 disableCam();
+
             } else {
+
                 await enableCam();
+
             }
+
         }
 
 
@@ -917,22 +1026,29 @@
 
             try {
 
-                if (!navigator.mediaDevices ||
-                    !navigator.mediaDevices.getUserMedia) {
+                if (
+                    !navigator.mediaDevices ||
+                    !navigator.mediaDevices.getUserMedia
+                ) {
 
                     alert("Camera is not supported by this browser.");
+
                     return;
+
                 }
 
                 stream = await navigator.mediaDevices.getUserMedia({
+
                     video: {
                         facingMode: { ideal: 'environment' }
                     }
+
                 });
 
                 var v = document.getElementById('cam-feed');
 
                 v.srcObject = stream;
+
                 v.style.display = 'block';
 
                 document.getElementById('ar-overlay').style.display = 'flex';
@@ -944,8 +1060,11 @@
             } catch (e) {
 
                 console.error(e);
+
                 alert('Camera permission needed. Use HTTPS or localhost.');
+
             }
+
         }
 
 
@@ -954,14 +1073,19 @@
         function disableCam() {
 
             if (stream) {
+
                 stream.getTracks().forEach(function(t) {
+
                     t.stop();
+
                 });
+
             }
 
             stream = null;
 
             document.getElementById('cam-feed').srcObject = null;
+
             document.getElementById('cam-feed').style.display = 'none';
 
             document.getElementById('ar-overlay').style.display = 'none';
@@ -969,6 +1093,7 @@
             document.getElementById('cam-btn').classList.remove('active');
 
             camOn = false;
+
         }
 
 
@@ -976,26 +1101,36 @@
 
         function drawNav() {
 
-            if (document.getElementById('nav-screen').style.display !== 'flex') {
+            if (
+                document.getElementById('nav-screen').style.display !== 'flex'
+            ) {
+
                 return;
+
             }
 
             var c = document.getElementById('nav-canvas');
 
             c.width = window.innerWidth;
+
             c.height = window.innerHeight;
 
             var ctx = c.getContext('2d');
 
             var activeImg = deptImages[dept];
 
-            if (activeImg && activeImg.complete &&
-                activeImg.naturalWidth > 0) {
+            if (
+                activeImg &&
+                activeImg.complete &&
+                activeImg.naturalWidth > 0
+            ) {
 
                 ctx.fillStyle = "#e2e8f0";
+
                 ctx.fillRect(0, 0, c.width, c.height);
 
                 var imgTop = 95;
+
                 var imgHeight = c.height - 175;
 
                 ctx.drawImage(
@@ -1017,69 +1152,93 @@
                         { x: 0.50, y: 0.20 };
 
                     var sx = p1.x * c.width;
+
                     var sy = imgTop + (p1.y * imgHeight);
 
                     var ex = p2.x * c.width;
+
                     var ey = imgTop + (p2.y * imgHeight);
 
                     var prog = 1 - (stepsLeft / totalSteps);
 
                     var cx = sx + (ex - sx) * prog;
+
                     var cy = sy + (ey - sy) * prog;
 
                     ctx.strokeStyle = "#ffffff";
+
                     ctx.lineWidth = 10;
+
                     ctx.lineCap = "round";
 
                     ctx.beginPath();
+
                     ctx.moveTo(cx, cy);
+
                     ctx.lineTo(ex, ey);
+
                     ctx.stroke();
 
                     ctx.strokeStyle = "#1a73e8";
+
                     ctx.lineWidth = 6;
 
                     ctx.beginPath();
+
                     ctx.moveTo(cx, cy);
+
                     ctx.lineTo(ex, ey);
+
                     ctx.stroke();
 
                     ctx.fillStyle = "#ea4335";
 
                     ctx.beginPath();
+
                     ctx.arc(ex, ey - 8, 10, 0, Math.PI * 2);
+
                     ctx.fill();
 
                     ctx.fillStyle = "#ffffff";
 
                     ctx.beginPath();
+
                     ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+
                     ctx.fill();
 
                     ctx.fillStyle = "#1a73e8";
 
                     ctx.beginPath();
+
                     ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+
                     ctx.fill();
+
                 }
 
             } else {
 
                 ctx.fillStyle = '#0b2533';
+
                 ctx.fillRect(0, 0, c.width, c.height);
 
                 var cx = c.width / 2;
+
                 var cy = c.height * 0.68;
 
                 ctx.strokeStyle = '#163d52';
+
                 ctx.lineWidth = 30;
 
                 ctx.beginPath();
 
                 ctx.moveTo(cx, c.height);
+
                 ctx.lineTo(cx, 100);
 
                 ctx.moveTo(20, cy - 170);
+
                 ctx.lineTo(c.width - 20, cy - 170);
 
                 ctx.stroke();
@@ -1094,26 +1253,37 @@
                     var dy = cy - len;
 
                     ctx.strokeStyle = '#38bdf8';
+
                     ctx.lineWidth = 12;
+
                     ctx.lineCap = 'round';
 
                     ctx.beginPath();
+
                     ctx.moveTo(cx, cy);
+
                     ctx.lineTo(cx, dy);
+
                     ctx.stroke();
 
                     ctx.fillStyle = '#ef4444';
 
                     ctx.beginPath();
+
                     ctx.arc(cx, dy - 12, 13, 0, Math.PI * 2);
+
                     ctx.fill();
+
                 }
 
-                ctx.fillStyle = '#ffffff';
+                ctx.fillStyle = '#fff';
 
                 ctx.beginPath();
+
                 ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+
                 ctx.fill();
+
             }
 
 
@@ -1126,9 +1296,11 @@
                 document.getElementById('ar-arrow').style.transform =
                     'perspective(400px) rotateX(45deg) rotateZ(' +
                     (-arAngle) + 'deg)';
+
             }
 
             requestAnimationFrame(drawNav);
+
         }
 
 
@@ -1140,13 +1312,16 @@
 
             lastVoice = t;
 
-            if (!('speechSynthesis' in window)) return;
+            if (!('speechSynthesis' in window)) {
+                return;
+            }
 
             window.speechSynthesis.cancel();
 
             var speech = new SpeechSynthesisUtterance(t);
 
             window.speechSynthesis.speak(speech);
+
         }
 
 
@@ -1156,7 +1331,8 @@
 
             offset = (bearing - heading + 360) % 360;
 
-            speakText('Compass aligned');
+            speakText('Aligned');
+
         }
 
 
@@ -1174,22 +1350,26 @@
                 document.getElementById('dest-title').innerText =
                     'Arrived!';
 
-                document.getElementById('eta-val').innerText = '0 min';
+                document.getElementById('eta-val').innerText =
+                    '0 min';
 
                 document.getElementById('dist-val').innerText =
                     '0 m • Arrived';
 
                 speakText('You have arrived at your destination');
 
-                route = [];
+                route = new Array();
 
                 return;
+
             }
 
             var w = route[i];
 
             stepsLeft = Number(w.steps) || 1;
+
             totalSteps = stepsLeft;
+
             bearing = Number(w.bearing) || 0;
 
             var m = Math.round(stepsLeft * 0.7);
@@ -1213,6 +1393,7 @@
                 m + ' m • ' + stepsLeft + ' steps';
 
             speakText(w.instruction || 'Walk straight');
+
         }
 
 
@@ -1239,7 +1420,9 @@
                 idx++;
 
                 loadStep(idx);
+
             }
+
         }
 
 
@@ -1251,8 +1434,11 @@
                      window.webkitSpeechRecognition;
 
             if (!SR) {
-                alert('Voice recognition is not supported by this browser.');
+
+                alert('Voice not supported');
+
                 return;
+
             }
 
             var r = new SR();
@@ -1269,7 +1455,9 @@
 
                 for (var i = 0; i < opts.length; i++) {
 
-                    if (txt.indexOf(opts[i].value.toLowerCase()) > -1) {
+                    if (
+                        txt.indexOf(opts[i].value.toLowerCase()) > -1
+                    ) {
 
                         document.getElementById('sel-end').value =
                             opts[i].value;
@@ -1277,17 +1465,23 @@
                         startNav(false);
 
                         return;
+
                     }
+
                 }
 
                 alert("Destination room not found. Please try again.");
+
             };
 
             r.onerror = function(e) {
+
                 console.error("Speech recognition error:", e);
+
             };
 
             r.start();
+
         }
 
 
@@ -1297,8 +1491,15 @@
 
             var acc = e.accelerationIncludingGravity || e.acceleration;
 
-            if (!acc || acc.x === null || acc.y === null || acc.z === null) {
+            if (
+                !acc ||
+                acc.x === null ||
+                acc.y === null ||
+                acc.z === null
+            ) {
+
                 return;
+
             }
 
             var mag = Math.sqrt(
@@ -1314,7 +1515,9 @@
                 lastStepTime = now;
 
                 addStep();
+
             }
+
         });
 
 
@@ -1329,11 +1532,13 @@
             } else if (e.alpha !== null) {
 
                 heading = 360 - e.alpha;
+
             }
+
         });
 
 
-        // REDRAW ON WINDOW RESIZE
+        // WINDOW RESIZE
 
         window.addEventListener('resize', function() {
 
