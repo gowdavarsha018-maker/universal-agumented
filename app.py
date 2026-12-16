@@ -13,9 +13,243 @@ if os.path.exists("static"):
     app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
+# --------------------------------------------------
+# DEPARTMENT INDOOR MAP GRAPH
+# --------------------------------------------------
+
+def build_dept_graph(
+    ground_left1,
+    ground_left2,
+    ground_right,
+    top_right,
+    ground_left3=None,
+    ground_right2=None
+):
+    rooms = [
+        "Main Entrance",
+        "Stairs (Ground Floor)",
+        ground_left1,
+        ground_left2,
+        ground_right,
+        "Stairs (First Floor)",
+        "201 (Class Room)",
+        "202 (Class Room)",
+        "203 (Class Room)",
+        "Stairs (Second Floor)",
+        "301 (Class Room)",
+        "302 (Class Room)",
+        top_right
+    ]
+
+    if ground_left3:
+        rooms.append(ground_left3)
+
+    if ground_right2:
+        rooms.append(ground_right2)
+
+    graph = {
+        "Main Entrance": {
+            "Stairs (Ground Floor)": (
+                10, 0,
+                "Walk straight 10 steps from Main Entrance to Ground Floor Stairs."
+            )
+        },
+
+        "Stairs (Ground Floor)": {
+            "Main Entrance": (
+                10, 180,
+                "Walk 10 steps back to Main Entrance."
+            ),
+            ground_left1: (
+                20, 270,
+                f"Turn left and walk 20 steps to {ground_left1}."
+            ),
+            ground_right: (
+                18, 90,
+                f"Turn right and walk 18 steps to {ground_right}."
+            ),
+            "Stairs (First Floor)": (
+                20, 0,
+                "Walk up the stairs to First Floor."
+            )
+        },
+
+        ground_left1: {
+            "Stairs (Ground Floor)": (
+                20, 90,
+                "Walk 20 steps right to Ground Floor Stairs."
+            ),
+            ground_left2: (
+                8, 270,
+                f"Walk 8 steps left to {ground_left2}."
+            )
+        },
+
+        ground_left2: {
+            ground_left1: (
+                8, 90,
+                f"Walk 8 steps right to {ground_left1}."
+            ),
+            "Stairs (Ground Floor)": (
+                12, 90,
+                "Walk towards Ground Floor Stairs."
+            )
+        },
+
+        ground_right: {
+            "Stairs (Ground Floor)": (
+                18, 270,
+                f"Exit {ground_right} and walk left to Stairs."
+            )
+        },
+
+        "Stairs (First Floor)": {
+            "Stairs (Ground Floor)": (
+                20, 180,
+                "Walk down the stairs to Ground Floor."
+            ),
+            "201 (Class Room)": (
+                18, 270,
+                "Turn left on First Floor and walk 18 steps to Room 201."
+            ),
+            "202 (Class Room)": (
+                14, 90,
+                "Turn right on First Floor and walk 14 steps to Room 202."
+            ),
+            "203 (Class Room)": (
+                22, 90,
+                "Turn right on First Floor and walk 22 steps to Room 203."
+            ),
+            "Stairs (Second Floor)": (
+                20, 0,
+                "Walk up the stairs to Second Floor."
+            )
+        },
+
+        "201 (Class Room)": {
+            "Stairs (First Floor)": (
+                18, 90,
+                "Exit Room 201 and walk right to Stairs."
+            )
+        },
+
+        "202 (Class Room)": {
+            "Stairs (First Floor)": (
+                14, 270,
+                "Exit Room 202 and walk left to Stairs."
+            ),
+            "203 (Class Room)": (
+                8, 90,
+                "Walk 8 steps right to Room 203."
+            )
+        },
+
+        "203 (Class Room)": {
+            "202 (Class Room)": (
+                8, 270,
+                "Walk 8 steps left to Room 202."
+            ),
+            "Stairs (First Floor)": (
+                22, 270,
+                "Walk left to Stairs."
+            )
+        },
+
+        "Stairs (Second Floor)": {
+            "Stairs (First Floor)": (
+                20, 180,
+                "Walk down the stairs to First Floor."
+            ),
+            "301 (Class Room)": (
+                18, 270,
+                "Turn left on Second Floor and walk 18 steps to Room 301."
+            ),
+            "302 (Class Room)": (
+                14, 90,
+                "Turn right on Second Floor and walk 14 steps to Room 302."
+            ),
+            top_right: (
+                22, 90,
+                f"Turn right and walk 22 steps to {top_right}."
+            )
+        },
+
+        "301 (Class Room)": {
+            "Stairs (Second Floor)": (
+                18, 90,
+                "Exit Room 301 and walk right to Stairs."
+            )
+        },
+
+        "302 (Class Room)": {
+            "Stairs (Second Floor)": (
+                14, 270,
+                "Exit Room 302 and walk left to Stairs."
+            ),
+            top_right: (
+                8, 90,
+                f"Walk 8 steps right to {top_right}."
+            )
+        },
+
+        top_right: {
+            "302 (Class Room)": (
+                8, 270,
+                "Walk 8 steps left to Room 302."
+            ),
+            "Stairs (Second Floor)": (
+                22, 270,
+                "Walk left to Stairs."
+            )
+        }
+    }
+
+    # Add third room on the left side of Ground Floor
+    if ground_left3:
+        graph[ground_left2][ground_left3] = (
+            8, 270,
+            f"Walk 8 steps left to {ground_left3}."
+        )
+
+        graph[ground_left3] = {
+            ground_left2: (
+                8, 90,
+                f"Walk 8 steps right to {ground_left2}."
+            )
+        }
+
+    # Add second room on the right side of Ground Floor
+    if ground_right2:
+        graph[ground_right][ground_right2] = (
+            8, 90,
+            f"Walk 8 steps right to {ground_right2}."
+        )
+
+        graph[ground_right2] = {
+            ground_right: (
+                8, 270,
+                f"Walk 8 steps left to {ground_right}."
+            ),
+            "Stairs (Ground Floor)": (
+                26, 270,
+                "Walk left towards Ground Floor Stairs."
+            )
+        }
+
+    return {
+        "rooms": rooms,
+        "graph": graph
+    }
+
+
+# --------------------------------------------------
+# PLACES DATABASE
+# --------------------------------------------------
+
 PLACES_DB = {
 
     "College": [
+
         {
             "id": "pesce_mandya",
             "name": "PES College of Engineering, Mandya",
@@ -24,227 +258,43 @@ PLACES_DB = {
 
             "departments": {
 
-                "Data Science (3 Floors)": {
+                "Data Science": build_dept_graph(
+                    "BS HOD Room",
+                    "Office Room",
+                    "DS Lab",
+                    "Seminar Hall",
+                    ground_left3="DS HOD Room",
+                    ground_right2="Placement Class Room"
+                ),
 
-                    "rooms": [
-                        "DS Entrance (Ground Floor)",
-                        "HOD Room (Ground Floor)",
-                        "Data Science Lab 1 (Ground Floor)",
-                        "Data Science Lab 2 (Ground Floor)",
-                        "Stairs / Lift (Ground Floor)",
-                        "2nd Floor Lobby",
-                        "Room 201 - Business Systems (2nd Floor)",
-                        "Room 202 - Business Systems (2nd Floor)",
-                        "Room 203 - Business Systems (2nd Floor)",
-                        "3rd Floor Lobby",
-                        "Classroom 301 - DS (3rd Floor)",
-                        "Classroom 302 - DS (3rd Floor)",
-                        "Seminar Hall - Left of 302 (3rd Floor)"
-                    ],
+                "EEE Department": build_dept_graph(
+                    "EEE HOD Room",
+                    "EEE Office Room",
+                    "EEE Lab",
+                    "Seminar Hall"
+                ),
 
-                    "graph": {
+                "Civil Department": build_dept_graph(
+                    "Civil HOD Room",
+                    "Civil Office Room",
+                    "Civil Lab",
+                    "CAD Lab"
+                ),
 
-                        "DS Entrance (Ground Floor)": {
-                            "HOD Room (Ground Floor)": (
-                                10, 0,
-                                "Walk straight 10 steps on Ground Floor to reach HOD Room."
-                            ),
-                            "Data Science Lab 1 (Ground Floor)": (
-                                15, 90,
-                                "Turn right and walk 15 steps on Ground Floor to Data Science Lab 1."
-                            ),
-                            "Stairs / Lift (Ground Floor)": (
-                                18, 270,
-                                "Turn left and walk 18 steps to reach the Stairs and Lift."
-                            )
-                        },
+                "CRC Department": build_dept_graph(
+                    "CRC HOD Room",
+                    "CRC Office Room",
+                    "CRC Lab",
+                    "Research Room"
+                ),
 
-                        "HOD Room (Ground Floor)": {
-                            "DS Entrance (Ground Floor)": (
-                                10, 180,
-                                "Exit HOD Room and walk 10 steps back to DS Entrance."
-                            ),
-                            "Data Science Lab 1 (Ground Floor)": (
-                                12, 90,
-                                "Walk 12 steps right to Data Science Lab 1."
-                            ),
-                            "Stairs / Lift (Ground Floor)": (
-                                15, 270,
-                                "Walk 15 steps left to the Stairs and Lift."
-                            )
-                        },
-
-                        "Data Science Lab 1 (Ground Floor)": {
-                            "DS Entrance (Ground Floor)": (
-                                15, 270,
-                                "Exit Lab 1 and walk 15 steps to DS Entrance."
-                            ),
-                            "Data Science Lab 2 (Ground Floor)": (
-                                10, 90,
-                                "Continue straight 10 steps to Data Science Lab 2."
-                            ),
-                            "HOD Room (Ground Floor)": (
-                                12, 270,
-                                "Walk 12 steps left to HOD Room."
-                            )
-                        },
-
-                        "Data Science Lab 2 (Ground Floor)": {
-                            "Data Science Lab 1 (Ground Floor)": (
-                                10, 270,
-                                "Exit Lab 2 and walk 10 steps back to Lab 1."
-                            )
-                        },
-
-                        "Stairs / Lift (Ground Floor)": {
-                            "DS Entrance (Ground Floor)": (
-                                18, 90,
-                                "Walk 18 steps right to DS Entrance."
-                            ),
-                            "2nd Floor Lobby": (
-                                20, 0,
-                                "Take the stairs or lift up to the 2nd Floor Business Systems Lobby."
-                            ),
-                            "3rd Floor Lobby": (
-                                30, 0,
-                                "Take the stairs or lift up to the 3rd Floor Data Science Lobby."
-                            )
-                        },
-
-                        "2nd Floor Lobby": {
-                            "Stairs / Lift (Ground Floor)": (
-                                20, 180,
-                                "Take stairs or lift down to Ground Floor."
-                            ),
-                            "Room 201 - Business Systems (2nd Floor)": (
-                                10, 90,
-                                "Turn right on 2nd Floor and walk 10 steps to Room 201."
-                            ),
-                            "Room 202 - Business Systems (2nd Floor)": (
-                                16, 90,
-                                "Walk 16 steps down the 2nd Floor corridor to Room 202."
-                            ),
-                            "Room 203 - Business Systems (2nd Floor)": (
-                                22, 90,
-                                "Walk 22 steps down the 2nd Floor corridor to Room 203."
-                            ),
-                            "3rd Floor Lobby": (
-                                15, 0,
-                                "Take stairs up one floor to the 3rd Floor Lobby."
-                            )
-                        },
-
-                        "Room 201 - Business Systems (2nd Floor)": {
-                            "2nd Floor Lobby": (
-                                10, 270,
-                                "Exit Room 201 and walk 10 steps back to 2nd Floor Lobby."
-                            )
-                        },
-
-                        "Room 202 - Business Systems (2nd Floor)": {
-                            "2nd Floor Lobby": (
-                                16, 270,
-                                "Exit Room 202 and walk 16 steps back to 2nd Floor Lobby."
-                            )
-                        },
-
-                        "Room 203 - Business Systems (2nd Floor)": {
-                            "2nd Floor Lobby": (
-                                22, 270,
-                                "Exit Room 203 and walk 22 steps back to 2nd Floor Lobby."
-                            )
-                        },
-
-                        "3rd Floor Lobby": {
-                            "Stairs / Lift (Ground Floor)": (
-                                30, 180,
-                                "Take stairs or lift down to Ground Floor."
-                            ),
-                            "2nd Floor Lobby": (
-                                15, 180,
-                                "Take stairs down to 2nd Floor Lobby."
-                            ),
-                            "Classroom 301 - DS (3rd Floor)": (
-                                12, 90,
-                                "Turn right on 3rd Floor and walk 12 steps to Classroom 301."
-                            ),
-                            "Classroom 302 - DS (3rd Floor)": (
-                                18, 90,
-                                "Walk 18 steps along 3rd Floor corridor to Classroom 302."
-                            )
-                        },
-
-                        "Classroom 301 - DS (3rd Floor)": {
-                            "3rd Floor Lobby": (
-                                12, 270,
-                                "Exit 301 and walk 12 steps to 3rd Floor Lobby."
-                            ),
-                            "Classroom 302 - DS (3rd Floor)": (
-                                8, 90,
-                                "Walk straight 8 steps to Classroom 302."
-                            )
-                        },
-
-                        "Classroom 302 - DS (3rd Floor)": {
-                            "3rd Floor Lobby": (
-                                18, 270,
-                                "Exit 302 and walk 18 steps to 3rd Floor Lobby."
-                            ),
-                            "Classroom 301 - DS (3rd Floor)": (
-                                8, 270,
-                                "Walk 8 steps back to Classroom 301."
-                            ),
-                            "Seminar Hall - Left of 302 (3rd Floor)": (
-                                8, 0,
-                                "Turn left immediately outside Classroom 302 and walk 8 steps to the Seminar Hall."
-                            )
-                        },
-
-                        "Seminar Hall - Left of 302 (3rd Floor)": {
-                            "Classroom 302 - DS (3rd Floor)": (
-                                8, 180,
-                                "Exit Seminar Hall and turn right to reach Classroom 302."
-                            )
-                        }
-                    }
-                },
-
-                "Computer Science (CSE)": {
-
-                    "rooms": [
-                        "CSE Entrance",
-                        "AI & ML Lab",
-                        "CSE HOD Cabin",
-                        "Seminar Hall"
-                    ],
-
-                    "graph": {
-                        "CSE Entrance": {
-                            "AI & ML Lab": (
-                                15, 90,
-                                "Walk 15 steps right to AI & ML Lab."
-                            )
-                        },
-
-                        "AI & ML Lab": {
-                            "CSE Entrance": (
-                                15, 270,
-                                "Walk back to CSE Entrance."
-                            ),
-                            "CSE HOD Cabin": (
-                                10, 0,
-                                "Turn left to CSE HOD Cabin."
-                            )
-                        },
-
-                        "CSE HOD Cabin": {
-                            "AI & ML Lab": (
-                                10, 180,
-                                "Walk back to AI & ML Lab."
-                            )
-                        }
-                    }
-                }
+                "GBL Department": build_dept_graph(
+                    "Principal Room",
+                    "GBL Office Room",
+                    "Computer Lab",
+                    "Library",
+                    ground_right2="Placement Class Room"
+                )
             }
         },
 
@@ -255,42 +305,12 @@ PLACES_DB = {
             "lon": 76.8951,
 
             "departments": {
-                "Science & Computer Block": {
-
-                    "rooms": [
-                        "Main Gate",
-                        "Computer Center",
-                        "Central Library",
-                        "Auditorium"
-                    ],
-
-                    "graph": {
-                        "Main Gate": {
-                            "Computer Center": (
-                                20, 0,
-                                "Walk straight 20 steps to Computer Center."
-                            )
-                        },
-
-                        "Computer Center": {
-                            "Main Gate": (
-                                20, 180,
-                                "Walk back to Main Gate."
-                            ),
-                            "Central Library": (
-                                15, 90,
-                                "Turn right to Central Library."
-                            )
-                        },
-
-                        "Central Library": {
-                            "Computer Center": (
-                                15, 270,
-                                "Walk back to Computer Center."
-                            )
-                        }
-                    }
-                }
+                "Science Block": build_dept_graph(
+                    "Admin Office",
+                    "Physics Lab",
+                    "Computer Center",
+                    "Central Library"
+                )
             }
         },
 
@@ -301,91 +321,19 @@ PLACES_DB = {
             "lon": 76.9012,
 
             "departments": {
-                "Academic Block": {
-
-                    "rooms": [
-                        "College Lobby",
-                        "Anatomy Museum",
-                        "Lecture Hall 1",
-                        "Digital Library"
-                    ],
-
-                    "graph": {
-                        "College Lobby": {
-                            "Anatomy Museum": (
-                                18, 90,
-                                "Walk right 18 steps to Anatomy Museum."
-                            )
-                        },
-
-                        "Anatomy Museum": {
-                            "College Lobby": (
-                                18, 270,
-                                "Walk back to Lobby."
-                            ),
-                            "Lecture Hall 1": (
-                                12, 0,
-                                "Turn left to Lecture Hall 1."
-                            )
-                        },
-
-                        "Lecture Hall 1": {
-                            "Anatomy Museum": (
-                                12, 180,
-                                "Walk back to Anatomy Museum."
-                            )
-                        }
-                    }
-                }
-            }
-        },
-
-        {
-            "id": "bharathi_college",
-            "name": "Bharathi College, Bharathinagara (Mandya)",
-            "lat": 12.5830,
-            "lon": 77.0540,
-
-            "departments": {
-                "Degree & PG Block": {
-
-                    "rooms": [
-                        "Main Entrance",
-                        "Principal Office",
-                        "Computer Lab",
-                        "Reading Room"
-                    ],
-
-                    "graph": {
-                        "Main Entrance": {
-                            "Principal Office": (
-                                14, 0,
-                                "Walk straight 14 steps to Principal Office."
-                            )
-                        },
-
-                        "Principal Office": {
-                            "Main Entrance": (
-                                14, 180,
-                                "Walk back to Entrance."
-                            ),
-                            "Computer Lab": (
-                                20, 90,
-                                "Turn right to Computer Lab."
-                            )
-                        },
-
-                        "Computer Lab": {
-                            "Principal Office": (
-                                20, 270,
-                                "Walk back to Principal Office."
-                            )
-                        }
-                    }
-                }
+                "Academic Block": build_dept_graph(
+                    "Dean Office",
+                    "Anatomy Lab",
+                    "Lecture Hall",
+                    "Digital Library"
+                )
             }
         }
     ],
+
+    # --------------------------------------------------
+    # HOSPITAL
+    # --------------------------------------------------
 
     "Hospital": [
 
@@ -396,17 +344,19 @@ PLACES_DB = {
             "lon": 76.9015,
 
             "departments": {
+
                 "OPD & Emergency": {
 
                     "rooms": [
                         "Main Reception",
                         "General OPD",
                         "Pharmacy",
-                        "X-Ray & Radiology",
+                        "X-Ray Lab",
                         "Emergency Ward"
                     ],
 
                     "graph": {
+
                         "Main Reception": {
                             "General OPD": (
                                 15, 0,
@@ -414,33 +364,33 @@ PLACES_DB = {
                             ),
                             "Pharmacy": (
                                 12, 90,
-                                "Turn right and walk 12 steps to Pharmacy."
+                                "Turn right to Pharmacy."
                             ),
                             "Emergency Ward": (
                                 20, 270,
-                                "Turn left and walk 20 steps to Emergency Ward."
+                                "Turn left to Emergency Ward."
                             )
                         },
 
                         "General OPD": {
                             "Main Reception": (
                                 15, 180,
-                                "Walk back to Main Reception."
+                                "Walk back to Reception."
                             ),
-                            "X-Ray & Radiology": (
+                            "X-Ray Lab": (
                                 18, 90,
-                                "Turn right to X-Ray & Radiology."
+                                "Turn right to X-Ray Lab."
                             )
                         },
 
                         "Pharmacy": {
                             "Main Reception": (
                                 12, 270,
-                                "Walk back to Main Reception."
+                                "Walk back to Reception."
                             )
                         },
 
-                        "X-Ray & Radiology": {
+                        "X-Ray Lab": {
                             "General OPD": (
                                 18, 270,
                                 "Walk back to General OPD."
@@ -450,53 +400,7 @@ PLACES_DB = {
                         "Emergency Ward": {
                             "Main Reception": (
                                 20, 90,
-                                "Walk back to Main Reception."
-                            )
-                        }
-                    }
-                }
-            }
-        },
-
-        {
-            "id": "vikram_mandya",
-            "name": "Vikram Hospital, Mandya",
-            "lat": 12.5240,
-            "lon": 76.8980,
-
-            "departments": {
-                "Diagnostics & Wards": {
-
-                    "rooms": [
-                        "Front Desk",
-                        "Cardiology",
-                        "Diagnostic Lab",
-                        "ICU"
-                    ],
-
-                    "graph": {
-                        "Front Desk": {
-                            "Cardiology": (
-                                14, 90,
-                                "Turn right 14 steps to Cardiology."
-                            )
-                        },
-
-                        "Cardiology": {
-                            "Front Desk": (
-                                14, 270,
-                                "Walk back to Front Desk."
-                            ),
-                            "Diagnostic Lab": (
-                                12, 0,
-                                "Turn left to Diagnostic Lab."
-                            )
-                        },
-
-                        "Diagnostic Lab": {
-                            "Cardiology": (
-                                12, 180,
-                                "Walk back to Cardiology."
+                                "Walk back to Reception."
                             )
                         }
                     }
@@ -504,6 +408,10 @@ PLACES_DB = {
             }
         }
     ],
+
+    # --------------------------------------------------
+    # MALL
+    # --------------------------------------------------
 
     "Mall": [
 
@@ -514,59 +422,61 @@ PLACES_DB = {
             "lon": 76.8975,
 
             "departments": {
+
                 "Shopping & Food Court": {
 
                     "rooms": [
                         "Atrium Entrance",
-                        "Fashion Store (Ground)",
-                        "Electronics Zone (1st Floor)",
-                        "Food Court (2nd Floor)",
+                        "Fashion Store",
+                        "Electronics Zone",
+                        "Food Court",
                         "Gaming Zone"
                     ],
 
                     "graph": {
+
                         "Atrium Entrance": {
-                            "Fashion Store (Ground)": (
+                            "Fashion Store": (
                                 15, 90,
-                                "Turn right 15 steps to Fashion Store."
+                                "Turn right to Fashion Store."
                             ),
-                            "Electronics Zone (1st Floor)": (
+                            "Electronics Zone": (
                                 22, 0,
-                                "Take escalator up to 1st Floor Electronics Zone."
+                                "Go up to Electronics Zone."
                             )
                         },
 
-                        "Fashion Store (Ground)": {
+                        "Fashion Store": {
                             "Atrium Entrance": (
                                 15, 270,
-                                "Walk back to Atrium Entrance."
+                                "Walk back to Atrium."
                             )
                         },
 
-                        "Electronics Zone (1st Floor)": {
+                        "Electronics Zone": {
                             "Atrium Entrance": (
                                 22, 180,
-                                "Take escalator down to Atrium."
+                                "Go down to Atrium."
                             ),
-                            "Food Court (2nd Floor)": (
+                            "Food Court": (
                                 20, 0,
-                                "Take escalator up to 2nd Floor Food Court."
+                                "Go up to Food Court."
                             )
                         },
 
-                        "Food Court (2nd Floor)": {
-                            "Electronics Zone (1st Floor)": (
+                        "Food Court": {
+                            "Electronics Zone": (
                                 20, 180,
-                                "Go down to 1st Floor."
+                                "Go down to Electronics."
                             ),
                             "Gaming Zone": (
                                 12, 90,
-                                "Turn right 12 steps to Gaming Zone."
+                                "Turn right to Gaming Zone."
                             )
                         },
 
                         "Gaming Zone": {
-                            "Food Court (2nd Floor)": (
+                            "Food Court": (
                                 12, 270,
                                 "Walk back to Food Court."
                             )
@@ -577,6 +487,10 @@ PLACES_DB = {
         }
     ],
 
+    # --------------------------------------------------
+    # THEATRE
+    # --------------------------------------------------
+
     "Theatre": [
 
         {
@@ -586,25 +500,26 @@ PLACES_DB = {
             "lon": 76.8960,
 
             "departments": {
+
                 "Screens & Lounges": {
 
                     "rooms": [
                         "Ticket Counter",
                         "Snack Bar",
-                        "Screen 1 - Balcony",
-                        "Screen 2 - Gold Class",
-                        "Exit Gate"
+                        "Screen 1 Balcony",
+                        "Screen 2 Gold"
                     ],
 
                     "graph": {
+
                         "Ticket Counter": {
                             "Snack Bar": (
                                 12, 0,
-                                "Walk straight 12 steps to Snack Bar."
+                                "Walk straight to Snack Bar."
                             ),
-                            "Screen 1 - Balcony": (
+                            "Screen 1 Balcony": (
                                 18, 90,
-                                "Turn right 18 steps to Screen 1 Balcony."
+                                "Turn right to Screen 1."
                             )
                         },
 
@@ -613,69 +528,23 @@ PLACES_DB = {
                                 12, 180,
                                 "Walk back to Ticket Counter."
                             ),
-                            "Screen 2 - Gold Class": (
+                            "Screen 2 Gold": (
                                 15, 270,
-                                "Turn left 15 steps to Screen 2 Gold Class."
+                                "Turn left to Screen 2."
                             )
                         },
 
-                        "Screen 1 - Balcony": {
+                        "Screen 1 Balcony": {
                             "Ticket Counter": (
                                 18, 270,
                                 "Walk back to Ticket Counter."
                             )
                         },
 
-                        "Screen 2 - Gold Class": {
+                        "Screen 2 Gold": {
                             "Snack Bar": (
                                 15, 90,
                                 "Walk back to Snack Bar."
-                            )
-                        }
-                    }
-                }
-            }
-        },
-
-        {
-            "id": "nandini_theatre",
-            "name": "Nandini Theatre, Mandya",
-            "lat": 12.5205,
-            "lon": 76.8945,
-
-            "departments": {
-                "Main Auditorium": {
-
-                    "rooms": [
-                        "Main Gate",
-                        "Box Office",
-                        "Balcony Entrance",
-                        "Cafeteria"
-                    ],
-
-                    "graph": {
-                        "Main Gate": {
-                            "Box Office": (
-                                10, 0,
-                                "Walk straight 10 steps to Box Office."
-                            )
-                        },
-
-                        "Box Office": {
-                            "Main Gate": (
-                                10, 180,
-                                "Walk back to Main Gate."
-                            ),
-                            "Balcony Entrance": (
-                                16, 90,
-                                "Turn right 16 steps to Balcony Entrance."
-                            )
-                        },
-
-                        "Balcony Entrance": {
-                            "Box Office": (
-                                16, 270,
-                                "Walk back to Box Office."
                             )
                         }
                     }
@@ -686,9 +555,9 @@ PLACES_DB = {
 }
 
 
-# ----------------------------------------
+# --------------------------------------------------
 # DISTANCE CALCULATION
-# ----------------------------------------
+# --------------------------------------------------
 
 def haversine_distance(lat1, lon1, lat2, lon2):
 
@@ -705,15 +574,18 @@ def haversine_distance(lat1, lon1, lat2, lon2):
     )
 
     distance = R * (
-        2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+        2 * math.atan2(
+            math.sqrt(a),
+            math.sqrt(1 - a)
+        )
     )
 
     return round(distance, 2)
 
 
-# ----------------------------------------
+# --------------------------------------------------
 # DIJKSTRA SHORTEST PATH ALGORITHM
-# ----------------------------------------
+# --------------------------------------------------
 
 def find_shortest_path(graph, start, end):
 
@@ -721,7 +593,6 @@ def find_shortest_path(graph, start, end):
         return None
 
     queue = [(0, start, [])]
-
     visited = set()
 
     while queue:
@@ -736,7 +607,11 @@ def find_shortest_path(graph, start, end):
         if current == end:
             return path
 
-        for neighbor, (steps, bearing, instruction) in graph[current].items():
+        for neighbor, (
+            steps,
+            bearing,
+            instruction
+        ) in graph[current].items():
 
             if neighbor not in visited:
 
@@ -750,26 +625,35 @@ def find_shortest_path(graph, start, end):
 
                 heapq.heappush(
                     queue,
-                    (cost + steps, neighbor, new_path)
+                    (
+                        cost + steps,
+                        neighbor,
+                        new_path
+                    )
                 )
 
     return None
 
 
-# ----------------------------------------
+# --------------------------------------------------
 # HOME PAGE
-# ----------------------------------------
+# --------------------------------------------------
 
 @app.get("/", response_class=HTMLResponse)
 async def home():
 
-    with open("templates/index.html", "r", encoding="utf-8") as f:
+    with open(
+        "templates/index.html",
+        "r",
+        encoding="utf-8"
+    ) as f:
+
         return HTMLResponse(content=f.read())
 
 
-# ----------------------------------------
-# GET NEARBY PLACES
-# ----------------------------------------
+# --------------------------------------------------
+# NEARBY PLACES API
+# --------------------------------------------------
 
 @app.get("/api/nearby")
 async def get_nearby(
@@ -792,20 +676,28 @@ async def get_nearby(
         )
 
         result.append({
+
             "id": p["id"],
             "name": p["name"],
             "distance_km": dist,
-            "departments": list(p["departments"].keys())
+            "departments": list(
+                p["departments"].keys()
+            )
+
         })
 
-    result.sort(key=lambda x: x["distance_km"])
+    result.sort(
+        key=lambda x: x["distance_km"]
+    )
 
-    return {"places": result}
+    return {
+        "places": result
+    }
 
 
-# ----------------------------------------
-# GET ROOMS
-# ----------------------------------------
+# --------------------------------------------------
+# ROOMS API
+# --------------------------------------------------
 
 @app.get("/api/rooms")
 async def get_rooms(
@@ -818,18 +710,26 @@ async def get_rooms(
 
         if p["id"] == place_id:
 
-            rooms = p["departments"].get(
-                department, {}
-            ).get("rooms", [])
+            department_data = p["departments"].get(
+                department,
+                {}
+            )
 
-            return {"rooms": rooms}
+            return {
+                "rooms": department_data.get(
+                    "rooms",
+                    []
+                )
+            }
 
-    return {"rooms": []}
+    return {
+        "rooms": []
+    }
 
 
-# ----------------------------------------
-# INDOOR NAVIGATION
-# ----------------------------------------
+# --------------------------------------------------
+# INDOOR NAVIGATION API
+# --------------------------------------------------
 
 @app.get("/api/navigate")
 async def navigate(
@@ -841,6 +741,7 @@ async def navigate(
 ):
 
     if start == end:
+
         return {
             "status": "arrived",
             "message": "You are already at this location."
@@ -850,9 +751,15 @@ async def navigate(
 
         if p["id"] == place_id:
 
-            graph = p["departments"].get(
-                department, {}
-            ).get("graph", {})
+            department_data = p["departments"].get(
+                department,
+                {}
+            )
+
+            graph = department_data.get(
+                "graph",
+                {}
+            )
 
             path = find_shortest_path(
                 graph,
@@ -869,7 +776,7 @@ async def navigate(
 
             return {
                 "status": "error",
-                "message": "Path not mapped between these two points."
+                "message": "Path not mapped."
             }
 
     return {
@@ -878,9 +785,9 @@ async def navigate(
     }
 
 
-# ----------------------------------------
+# --------------------------------------------------
 # RUN SERVER
-# ----------------------------------------
+# --------------------------------------------------
 
 if __name__ == "__main__":
 
