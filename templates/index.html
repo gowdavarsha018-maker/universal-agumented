@@ -1,1491 +1,1341 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Universal Indoor Maps & AR</title>
-    <link rel="manifest" href="/static/manifest.json">
-    <meta name="theme-color" content="#0d6548">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Universal AI Indoor Maps & AR</title>
+<link rel="manifest" href="/static/manifest.json">
+<meta name="theme-color" content="#0d6548">
 
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Roboto, sans-serif;
-        }
+<script src="https://unpkg.com/html5-qrcode"></script>
 
-        body {
-            overflow: hidden;
-            background: #0b2533;
-            color: #202124;
-        }
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Roboto, sans-serif;
+}
 
-        #explore-screen {
-            position: fixed;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            z-index: 20;
-            background: #eef2f6;
-        }
+body {
+    overflow: hidden;
+    background: #0b2533;
+    color: #202124;
+}
 
-        #preview-canvas {
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 1;
-        }
+#explore-screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 20;
+    background: #eef2f6;
+}
 
-        .top-bar {
-            position: relative;
-            z-index: 10;
-            padding: 12px 14px;
-        }
+#preview-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
 
-        .search-box {
-            background: #fff;
-            border-radius: 28px;
-            padding: 10px 16px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            box-shadow: 0 3px 12px rgba(0,0,0,0.15);
-        }
+.top-bar {
+    position: relative;
+    z-index: 10;
+    padding: 10px 14px;
+}
 
-        .search-box select {
-            border: none;
-            outline: none;
-            font-size: 15px;
-            font-weight: 600;
-            width: 100%;
-            background: transparent;
-            color: #202124;
-        }
+.search-box {
+    background: #fff;
+    border-radius: 28px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.15);
+}
 
-        .cat-row {
-            display: flex;
-            gap: 8px;
-            margin-top: 10px;
-            overflow-x: auto;
-        }
+.search-box select {
+    border: none;
+    outline: none;
+    font-size: 14px;
+    font-weight: 600;
+    width: 100%;
+    background: transparent;
+    color: #202124;
+}
 
-        .cat-pill {
-            background: #fff;
-            border: 1px solid #dadce0;
-            border-radius: 20px;
-            padding: 7px 14px;
-            font-size: 13px;
-            font-weight: 600;
-            white-space: nowrap;
-            cursor: pointer;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
-        }
+.lang-select {
+    border: 1px solid #dadce0 !important;
+    border-radius: 14px;
+    padding: 4px 8px;
+    font-size: 12px !important;
+    width: auto !important;
+    background: #f1f5f9 !important;
+    color: #0b57d0 !important;
+}
 
-        .cat-pill.active {
-            background: #1a73e8;
-            color: #fff;
-            border-color: #1a73e8;
-        }
+.ai-pill-btn {
+    background: linear-gradient(135deg, #1a73e8, #8ab4f8);
+    color: #fff;
+    border: none;
+    border-radius: 18px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
 
-        .chips {
-            display: flex;
-            gap: 8px;
-            margin-top: 8px;
-            overflow-x: auto;
-        }
+.cat-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    overflow-x: auto;
+}
 
-        .chip {
-            background: #fff;
-            border: 1px solid #dadce0;
-            border-radius: 20px;
-            padding: 6px 12px;
-            font-size: 12px;
-            white-space: nowrap;
-            cursor: pointer;
-        }
+.cat-pill {
+    background: #fff;
+    border: 1px solid #dadce0;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+}
 
-        .chip.active {
-            background: #e8f0fe;
-            color: #1967d2;
-            border-color: #1967d2;
-            font-weight: 600;
-        }
+.cat-pill.active {
+    background: #1a73e8;
+    color: #fff;
+    border-color: #1a73e8;
+}
 
-        .bottom-sheet {
-            position: relative;
-            z-index: 10;
-            background: #fff;
-            border-radius: 24px 24px 0 0;
-            padding: 14px 18px 22px;
-            box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
-        }
+.chips {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    overflow-x: auto;
+}
 
-        .title {
-            font-size: 19px;
-            font-weight: 700;
-            color: #202124;
-        }
+.chip {
+    background: #fff;
+    border: 1px solid #dadce0;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+}
 
-        .sub {
-            font-size: 13px;
-            color: #5f6368;
-            margin-top: 3px;
-        }
+.chip.active {
+    background: #e8f0fe;
+    color: #1967d2;
+    border-color: #1967d2;
+    font-weight: 600;
+}
 
-        .selectors {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-top: 12px;
-            background: #f8f9fa;
-            padding: 10px;
-            border-radius: 12px;
-        }
+.bottom-sheet {
+    position: relative;
+    z-index: 10;
+    background: #fff;
+    border-radius: 24px 24px 0 0;
+    padding: 14px 18px 20px;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+}
 
-        .selectors label {
-            font-size: 10px;
-            font-weight: 700;
-            color: #5f6368;
-            display: block;
-            margin-bottom: 4px;
-        }
+.title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #202124;
+}
 
-        .selectors select {
-            width: 100%;
-            padding: 8px;
-            border-radius: 8px;
-            border: 1px solid #dadce0;
-            font-size: 12px;
-            font-weight: 600;
-            background: #fff;
-        }
+.sub {
+    font-size: 12px;
+    color: #5f6368;
+    margin-top: 2px;
+}
 
-        .actions {
-            display: flex;
-            gap: 10px;
-            margin-top: 14px;
-        }
+.selectors {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+    background: #f8f9fa;
+    padding: 10px;
+    border-radius: 12px;
+}
 
-        .btn-start {
-            flex: 1;
-            background: #0b57d0;
-            color: #fff;
-            border: none;
-            border-radius: 24px;
-            padding: 12px;
-            font-size: 15px;
-            font-weight: 700;
-            cursor: pointer;
-        }
+.selectors label {
+    font-size: 10px;
+    font-weight: 700;
+    color: #5f6368;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
 
-        .btn-ar {
-            flex: 1;
-            background: #c2e7ff;
-            color: #001d35;
-            border: none;
-            border-radius: 24px;
-            padding: 12px;
-            font-size: 15px;
-            font-weight: 700;
-            cursor: pointer;
-        }
+.selectors select {
+    width: 100%;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #dadce0;
+    font-size: 12px;
+    font-weight: 600;
+    background: #fff;
+}
 
-        #nav-screen {
-            position: fixed;
-            inset: 0;
-            display: none;
-            flex-direction: column;
-            justify-content: space-between;
-            z-index: 30;
-            background: #e2e8f0;
-        }
+.qr-mini-btn {
+    background: #e0f2fe;
+    color: #0369a1;
+    border: none;
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+}
 
-        #nav-canvas {
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 1;
-        }
+.actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
 
-        #cam-feed {
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            z-index: 2;
-            display: none;
-        }
+.btn-start {
+    flex: 1.2;
+    background: #0b57d0;
+    color: #fff;
+    border: none;
+    border-radius: 24px;
+    padding: 11px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
 
-        #ar-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 3;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            pointer-events: none;
-        }
+.btn-ar {
+    flex: 1;
+    background: #c2e7ff;
+    color: #001d35;
+    border: none;
+    border-radius: 24px;
+    padding: 11px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
 
-        .ar-arrow-3d {
-            width: 120px;
-            height: 120px;
-            background: rgba(56, 189, 248, 0.85);
-            clip-path: polygon(50% 0%, 100% 60%, 70% 60%, 70% 100%, 30% 100%, 30% 60%, 0% 60%);
-            transform: perspective(400px) rotateX(45deg);
-            box-shadow: 0 0 25px #38bdf8;
-        }
+#ai-bubble {
+    position: fixed;
+    top: 110px;
+    left: 14px;
+    right: 14px;
+    z-index: 45;
+    background: #1e293b;
+    color: #fff;
+    border: 1px solid #38bdf8;
+    border-radius: 16px;
+    padding: 12px 16px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
 
-        .green-banner {
-            position: relative;
-            z-index: 10;
-            margin: 14px;
-            background: #0d6548;
-            color: #fff;
-            border-radius: 18px;
-            padding: 16px 20px;
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
-        }
+#ai-msg {
+    font-size: 14px;
+    font-weight: 500;
+}
 
-        .turn-arrow {
-            font-size: 38px;
-            font-weight: 800;
-        }
+#qr-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(15, 23, 42, 0.95);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: white;
+}
 
-        .towards {
-            font-size: 13px;
-            color: #a7f3d0;
-        }
+#qr-reader {
+    width: 100%;
+    max-width: 340px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid #38bdf8;
+}
 
-        .dest-heading {
-            font-size: 20px;
-            font-weight: 700;
-        }
+.qr-demo-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 14px;
+}
 
-        .sensor-badge {
-            display: inline-block;
-            margin-top: 4px;
-            background: rgba(255,255,255,0.18);
-            padding: 2px 8px;
-            border-radius: 10px;
-            font-size: 11px;
-            color: #ecfdf5;
-        }
+.qr-demo-btn {
+    background: #1e293b;
+    color: #38bdf8;
+    border: 1px solid #38bdf8;
+    padding: 6px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    cursor: pointer;
+}
 
-        .right-tools {
-            position: fixed;
-            right: 14px;
-            top: 48%;
-            transform: translateY(-50%);
-            z-index: 10;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
+#nav-screen {
+    position: fixed;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 30;
+    background: #e2e8f0;
+}
 
-        .tool-btn {
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            background: #1e293b;
-            border: 1px solid #334155;
-            color: #fff;
-            font-size: 20px;
-            cursor: pointer;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
-        }
+#nav-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
 
-        .tool-btn.active {
-            background: #1a73e8;
-        }
+#cam-feed {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 2;
+    display: none;
+}
 
-        .recentre-btn {
-            position: fixed;
-            left: 14px;
-            bottom: 86px;
-            z-index: 10;
-            background: #1e293b;
-            color: #fff;
-            border: 1px solid #334155;
-            border-radius: 24px;
-            padding: 10px 16px;
-            font-weight: 600;
-            cursor: pointer;
-        }
+#ar-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
 
-        .black-footer {
-            position: relative;
-            z-index: 10;
-            background: #111827;
-            padding: 14px 18px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            color: #fff;
-        }
+.ar-arrow-3d {
+    width: 120px;
+    height: 120px;
+    background: rgba(56, 189, 248, 0.85);
+    clip-path: polygon(50% 0%, 100% 60%, 70% 60%, 70% 100%, 30% 100%, 30% 60%, 0% 60%);
+    transform: perspective(400px) rotateX(45deg);
+    box-shadow: 0 0 25px #38bdf8;
+}
 
-        .close-btn {
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            background: #1f2937;
-            border: none;
-            color: #fff;
-            font-size: 18px;
-            cursor: pointer;
-        }
+.green-banner {
+    position: relative;
+    z-index: 10;
+    margin: 14px;
+    background: #0d6548;
+    color: #fff;
+    border-radius: 18px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+}
 
-        .eta-time {
-            font-size: 22px;
-            font-weight: 700;
-            color: #34d399;
-            text-align: center;
-        }
+.turn-arrow {
+    font-size: 36px;
+    font-weight: 800;
+}
 
-        .eta-dist {
-            font-size: 13px;
-            color: #9ca3af;
-            text-align: center;
-        }
+.towards {
+    font-size: 13px;
+    color: #a7f3d0;
+}
 
-        .opt-step-btn {
-            background: rgba(255,255,255,0.12);
-            color: #cbd5e1;
-            border: 1px solid #334155;
-            border-radius: 16px;
-            padding: 6px 10px;
-            font-size: 11px;
-            cursor: pointer;
-        }
-    </style>
+.dest-heading {
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.algo-badge {
+    display: inline-block;
+    margin-top: 4px;
+    background: rgba(255,255,255,0.18);
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    color: #ecfdf5;
+}
+
+.right-tools {
+    position: fixed;
+    right: 14px;
+    top: 48%;
+    transform: translateY(-50%);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.tool-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #fff;
+    font-size: 19px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+}
+
+.tool-btn.active {
+    background: #1a73e8;
+}
+
+.recentre-btn {
+    position: fixed;
+    left: 14px;
+    bottom: 84px;
+    z-index: 10;
+    background: #1e293b;
+    color: #fff;
+    border: 1px solid #334155;
+    border-radius: 24px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.black-footer {
+    position: relative;
+    z-index: 10;
+    background: #111827;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #fff;
+}
+
+.close-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #1f2937;
+    border: none;
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.eta-time {
+    font-size: 20px;
+    font-weight: 700;
+    color: #34d399;
+    text-align: center;
+}
+
+.eta-dist {
+    font-size: 12px;
+    color: #9ca3af;
+    text-align: center;
+}
+
+.opt-step-btn {
+    background: rgba(255,255,255,0.12);
+    color: #cbd5e1;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 6px 10px;
+    font-size: 11px;
+    cursor: pointer;
+}
+</style>
 </head>
 
 <body>
 
-    <!-- EXPLORE SCREEN -->
+<div id="explore-screen">
 
-    <div id="explore-screen">
+    <canvas id="preview-canvas"></canvas>
 
-        <canvas id="preview-canvas"></canvas>
+    <div class="top-bar">
 
-        <div class="top-bar">
+        <div class="search-box">
+            <span>📍</span>
 
-            <div class="search-box">
-                <span>📍</span>
-                <select id="sel-place" onchange="onPlaceChange()"></select>
-                <span style="cursor:pointer;" onclick="voiceRoom()">🎤</span>
-            </div>
+            <select id="sel-place" onchange="onPlaceChange()"></select>
 
-            <div class="cat-row">
-                <div class="cat-pill active" onclick="selectCategory('College', this)">🎓 Colleges</div>
-                <div class="cat-pill" onclick="selectCategory('Hospital', this)">🏥 Hospitals</div>
-                <div class="cat-pill" onclick="selectCategory('Mall', this)">🛍️ Malls</div>
-                <div class="cat-pill" onclick="selectCategory('Theatre', this)">🎬 Theatres</div>
-            </div>
+            <select id="sel-lang" class="lang-select" onchange="changeLanguage()">
+                <option value="en">English</option>
+                <option value="kn">ಕನ್ನಡ</option>
+                <option value="hi">हिन्दी</option>
+                <option value="te">తెలుగు</option>
+                <option value="ta">தமிழ்</option>
+            </select>
 
-            <div class="chips" id="dept-chips"></div>
-
+            <button class="ai-pill-btn" onclick="startInteractiveAI()">🤖 AI</button>
         </div>
 
-        <div class="bottom-sheet">
-
-            <div class="title" id="place-name">
-                PES College of Engineering, Mandya
-            </div>
-
-            <div class="sub" id="dept-name">
-                Data Science • 3D Indoor Map
-            </div>
-
-            <div class="selectors">
-
-                <div>
-                    <label>START LOCATION</label>
-                    <select id="sel-start" onchange="drawPreview()"></select>
-                </div>
-
-                <div>
-                    <label>DESTINATION</label>
-                    <select id="sel-end" onchange="drawPreview()"></select>
-                </div>
-
-            </div>
-
-            <div class="actions">
-                <button class="btn-start" onclick="startNav(false)">➤ Start</button>
-                <button class="btn-ar" onclick="startNav(true)">📷 Live AR</button>
-            </div>
-
+        <div class="cat-row">
+            <div class="cat-pill active" id="cat-College" onclick="selectCategory('College', this)">🎓 Colleges</div>
+            <div class="cat-pill" id="cat-Hospital" onclick="selectCategory('Hospital', this)">🏥 Hospitals</div>
+            <div class="cat-pill" id="cat-Mall" onclick="selectCategory('Mall', this)">🛍️ Malls</div>
+            <div class="cat-pill" id="cat-Theatre" onclick="selectCategory('Theatre', this)">🎬 Theatres</div>
         </div>
+
+        <div class="chips" id="dept-chips"></div>
+
     </div>
 
+    <div id="ai-bubble">
+        <div id="ai-msg">🤖 Hello! Where would you like to go?</div>
+        <button onclick="document.getElementById('ai-bubble').style.display='none'"
+        style="background:none;border:none;color:#94a3b8;font-size:16px;cursor:pointer;">✕</button>
+    </div>
 
-    <!-- NAVIGATION SCREEN -->
+    <div class="bottom-sheet">
 
-    <div id="nav-screen">
+        <div class="title" id="place-name">PES College of Engineering, Mandya</div>
+        <div class="sub" id="dept-name">Data Science • Dijkstra Shortest Path</div>
 
-        <canvas id="nav-canvas"></canvas>
-
-        <video id="cam-feed" autoplay playsinline></video>
-
-        <div id="ar-overlay">
-            <div class="ar-arrow-3d" id="ar-arrow"></div>
-        </div>
-
-        <div class="green-banner">
-
-            <div class="turn-arrow" id="arrow-icon">↑</div>
+        <div class="selectors">
 
             <div>
-                <div class="towards" id="step-instr">Walk straight</div>
-                <div class="dest-heading" id="dest-title">towards Destination</div>
-                <div class="sensor-badge" id="sensor-status">
-                    🚶 Walk to move automatically
-                </div>
+                <label>
+                    <span id="lbl-start">FROM (START)</span>
+                    <button class="qr-mini-btn" onclick="openQRScanner('start')">📷 QR</button>
+                </label>
+                <select id="sel-start" onchange="drawPreview()"></select>
+            </div>
+
+            <div>
+                <label>
+                    <span id="lbl-end">TO (DEST)</span>
+                    <button class="qr-mini-btn" onclick="openQRScanner('end')">📷 QR</button>
+                </label>
+                <select id="sel-end" onchange="drawPreview()"></select>
             </div>
 
         </div>
 
-        <div class="right-tools">
-
-            <button class="tool-btn" id="cam-btn" onclick="toggleCam()">📷</button>
-            <button class="tool-btn" onclick="alignCompass()">🧭</button>
-            <button class="tool-btn" onclick="speakText(lastVoice)">🔊</button>
-
-        </div>
-
-        <button class="recentre-btn" onclick="alignCompass()">▲ Re-centre</button>
-
-        <div class="black-footer">
-
-            <button class="close-btn" onclick="stopNav()">✕</button>
-
-            <div>
-                <div class="eta-time" id="eta-val">1 min</div>
-                <div class="eta-dist" id="dist-val">14 m • 20 steps</div>
-            </div>
-
-            <button class="opt-step-btn" title="Manual test step" onclick="addStep()">
-                +1 Step
+        <div class="actions">
+            <button class="btn-start" onclick="startNav(false)">
+                <span id="btn-start-txt">➤ Start</span>
             </button>
 
+            <button class="btn-ar" onclick="startNav(true)">
+                <span id="btn-ar-txt">📷 Live AR</span>
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<!-- QR Scanner Modal -->
+
+<div id="qr-modal">
+
+    <h3 id="qr-modal-title">📷 Scan QR Code</h3>
+
+    <p style="margin:10px 0;text-align:center;">
+        Scan location QR tag or tap demo tag:
+    </p>
+
+    <div id="qr-reader"></div>
+
+    <div class="qr-demo-chips">
+        <button class="qr-demo-btn" onclick="applyQRResult('Main Entrance')">QR: Main Entrance</button>
+        <button class="qr-demo-btn" onclick="applyQRResult('DS HOD Room')">QR: DS HOD Room</button>
+        <button class="qr-demo-btn" onclick="applyQRResult('Seminar Hall')">QR: Seminar Hall</button>
+    </div>
+
+    <button class="qr-demo-btn" style="margin-top:20px;" onclick="closeQRScanner()">Close</button>
+
+</div>
+
+<!-- Navigation Screen -->
+
+<div id="nav-screen">
+
+    <canvas id="nav-canvas"></canvas>
+
+    <video id="cam-feed" autoplay playsinline></video>
+
+    <div id="ar-overlay">
+        <div class="ar-arrow-3d" id="ar-arrow"></div>
+    </div>
+
+    <div class="green-banner">
+
+        <div class="turn-arrow" id="arrow-icon">↑</div>
+
+        <div>
+            <div class="towards">Walk straight</div>
+            <div class="dest-heading" id="step-instr">Walk towards Destination</div>
+            <div class="algo-badge" id="dest-title">⚡ Dijkstra Shortest Route</div>
+            <div class="algo-badge" id="sensor-status">Walk to move</div>
         </div>
 
     </div>
 
+    <div class="right-tools">
 
-    <script>
+        <button class="tool-btn" id="cam-btn" onclick="toggleCam()">📷</button>
 
-        // GLOBAL VARIABLES
+        <button class="tool-btn" onclick="startInteractiveAI()">🤖</button>
 
-        var currentCat = "College";
-        var places = [];
-        var dept = "";
-        var route = [];
-        var idx = 0;
+        <button class="tool-btn" onclick="alignCompass()">🧭</button>
 
-        var stepsLeft = 0;
-        var totalSteps = 1;
+        <button class="tool-btn" onclick="speakText(lastVoice)">🔊</button>
 
-        var bearing = 0;
-        var heading = 0;
-        var offset = 0;
+    </div>
 
-        var camOn = false;
-        var stream = null;
+    <button class="recentre-btn" onclick="drawNav()">▲ Re-centre</button>
 
-        var lastVoice = "";
-        var lastStepTime = 0;
-        var prevMag = 9.8;
-        var stepDetectedCount = 0;
+    <div class="black-footer">
 
+        <button class="close-btn" onclick="stopNav()">✕</button>
 
-        // DEPARTMENT MAP IMAGES
+        <div>
+            <div class="eta-time" id="eta-val">1 min</div>
+            <div class="eta-dist" id="dist-val">14 m • 20 steps</div>
+        </div>
 
-        var deptImages = {
-            "Data Science": new Image(),
-            "EEE Department": new Image(),
-            "Civil Department": new Image(),
-            "CRC Department": new Image(),
-            "GBL Department": new Image()
-        };
+        <button class="opt-step-btn" onclick="addStep()">+1 Step</button>
 
-        deptImages["Data Science"].src = "/static/ds_map.png?v=3";
-        deptImages["EEE Department"].src = "/static/eee_map.png?v=3";
-        deptImages["Civil Department"].src = "/static/civil_map.png?v=3";
-        deptImages["CRC Department"].src = "/static/crc_map.png?v=3";
-        deptImages["GBL Department"].src = "/static/gbl_map.png?v=3";
+    </div>
 
-        Object.values(deptImages).forEach(function(img) {
+</div>
 
-            img.onload = function() {
-                drawPreview();
-                drawNav();
-            };
+<script>
+var currentCat = "College", currentLang = "en", places = [], dept = "", route = [], idx = 0;
+var stepsLeft = 0, totalSteps = 1, totalRouteSteps = 0, bearing = 0, heading = 0, offset = 0;
+var camOn = false, stream = null, lastVoice = "", lastStepTime = 0, prevMag = 9.8, qrScanner = null, qrTarget = "start";
 
+var LANG_PACK = {
+en: {
+speechCode: "en-US", startLbl: "FROM (START)", endLbl: "TO (DEST)", startBtn: "➤ Start", arBtn: "📷 Live AR",
+aiGreeting: "Hello! Say your destination room name.", aiFound: "Starting shortest route to ",
+towards: "towards ", arrived: "You have arrived at your destination", straight: "Walk straight",
+left: "Turn left and walk", right: "Turn right and walk", up: "Go up the stairs to", down: "Go down the stairs to", stepsWord: "steps"
+},
+kn: {
+speechCode: "kn-IN", startLbl: "ಪ್ರಾರಂಭ (FROM)", endLbl: "ಗಮ್ಯಸ್ಥಾನ (TO)", startBtn: "➤ ಪ್ರಾರಂಭಿಸಿ", arBtn: "📷 ಲೈವ್ AR",
+aiGreeting: "ನಮಸ್ಕಾರ! ನೀವು ಯಾವ ರೂಮಿಗೆ ಹೋಗಬೇಕು ಎಂದು ಹೇಳಿ.", aiFound: "ಕನಿಷ್ಠ ದೂರದ ಮಾರ್ಗವನ್ನು ಪ್ರಾರಂಭಿಸಲಾಗುತ್ತಿದೆ: ",
+towards: "ಕಡೆಗೆ: ", arrived: "ನೀವು ನಿಮ್ಮ ಗಮ್ಯಸ್ಥಾನವನ್ನು ತಲುಪಿದ್ದೀರಿ", straight: "ನೇರವಾಗಿ ನಡೆಯಿರಿ",
+left: "ಎಡಕ್ಕೆ ತಿರುಗಿ ನಡೆಯಿರಿ", right: "ಬಲಕ್ಕೆ ತಿರುಗಿ ನಡೆಯಿರಿ", up: "ಮೆಟ್ಟಿಲುಗಳ ಮೂಲಕ ಮೇಲಕ್ಕೆ ಹೋಗಿ", down: "ಮೆಟ್ಟಿಲುಗಳ ಮೂಲಕ ಕೆಳಕ್ಕೆ ಹೋಗಿ", stepsWord: "ಹೆಜ್ಜೆಗಳು"
+},
+hi: {
+speechCode: "hi-IN", startLbl: "शुरुआत (FROM)", endLbl: "मंज़िल (TO)", startBtn: "➤ शुरू करें", arBtn: "📷 लाइव AR",
+aiGreeting: "नमस्ते! आप किस कमरे में जाना चाहते हैं?", aiFound: "सबसे छोटा रास्ता शुरू हो रहा है: ",
+towards: "की ओर: ", arrived: "आप अपनी मंजिल पर पहुंच गए हैं", straight: "सीधे चलें",
+left: "बाएं मुड़ें और चलें", right: "दाएं मुड़ें और चलें", up: "सीढ़ियों से ऊपर जाएं", down: "सीढ़ियों से नीचे जाएं", stepsWord: "कदम"
+},
+te: {
+speechCode: "te-IN", startLbl: "ప్రారంభం (FROM)", endLbl: "గమ్యం (TO)", startBtn: "➤ ప్రారంభించండి", arBtn: "📷 లైవ్ AR",
+aiGreeting: "నమస్కారం! మీరు ఏ గదికి వెళ్లాలనుకుంటున్నారు?", aiFound: "అతి తక్కువ దూరపు మార్గం ప్రారంభమవుతోంది: ",
+towards: "వైపు: ", arrived: "మీరు మీ గమ్యాన్ని చేరుకున్నారు", straight: "నేరుగా నడవండి",
+left: "ఎడమవైపు తిరిగి నడవండి", right: "కుడివైపు తిరిగి నడవండి", up: "మెట్ల మీదుగా పైకి వెళ్ళండి", down: "మెట్ల మీదుగా కిందకి వెళ్ళండి", stepsWord: "అడుగులు"
+},
+ta: {
+speechCode: "ta-IN", startLbl: "தொடக்கம் (FROM)", endLbl: "இலக்கு (TO)", startBtn: "➤ தொடங்கு", arBtn: "📷 நேரடி AR",
+aiGreeting: "வணக்கம்! நீங்கள் எந்த அறைக்கு செல்ல வேண்டும்?", aiFound: "குறுகிய வழி தொடங்குகிறது: ",
+towards: "நோக்கி: ", arrived: "நீங்கள் உங்கள் இலக்கை அடைந்துவிட்டீர்கள்", straight: "நேராக நடக்கவும்",
+left: "இடதுபுறம் திரும்பி நடக்கவும்", right: "வலதுபுறம் திரும்பி நடக்கவும்", up: "படிக்கட்டுகள் வழியாக மேலே செல்லவும்", down: "படிக்கட்டுகள் வழியாக கீழே செல்லவும்", stepsWord: "அடிகள்"
+}
+};
+
+var deptImages = {
+"Data Science": new Image(),
+"EEE Department": new Image(),
+"Civil Department": new Image(),
+"CRC Department": new Image(),
+"GBL Department": new Image()
+};
+
+deptImages["Data Science"].src = "/static/ds_map.png?v=5";
+deptImages["EEE Department"].src = "/static/eee_map.png?v=5";
+deptImages["Civil Department"].src = "/static/civil_map.png?v=5";
+deptImages["CRC Department"].src = "/static/crc_map.png?v=5";
+deptImages["GBL Department"].src = "/static/gbl_map.png?v=5";
+
+Object.values(deptImages).forEach(function(img) {
+    img.onload = function() {
+        drawPreview();
+        drawNav();
+    };
+});
+
+var sharedCoords = {
+"Main Entrance": { x: 0.50, y: 0.86 },
+"Stairs (Ground Floor)": { x: 0.50, y: 0.72 },
+"BS HOD Room": { x: 0.19, y: 0.72 },
+"EEE HOD Room": { x: 0.19, y: 0.72 },
+"Civil HOD Room": { x: 0.19, y: 0.72 },
+"CRC HOD Room": { x: 0.19, y: 0.72 },
+"Principle Room": { x: 0.19, y: 0.72 },
+"DS HOD Room": { x: 0.36, y: 0.72 },
+"EEE Lab": { x: 0.36, y: 0.72 },
+"Civil Lab": { x: 0.36, y: 0.72 },
+"CRC Lab": { x: 0.36, y: 0.72 },
+"Computer Lab": { x: 0.36, y: 0.72 },
+"DS Lab": { x: 0.74, y: 0.72 },
+"Project Room": { x: 0.74, y: 0.72 },
+"Survey Lab": { x: 0.74, y: 0.72 },
+"Research Room": { x: 0.74, y: 0.72 },
+"Placement Class Room": { x: 0.74, y: 0.72 },
+"Stairs (First Floor)": { x: 0.50, y: 0.48 },
+"201 (Class Room)": { x: 0.28, y: 0.45 },
+"202 (Class Room)": { x: 0.66, y: 0.45 },
+"203 (Class Room)": { x: 0.83, y: 0.45 },
+"Stairs (Second Floor)": { x: 0.50, y: 0.23 },
+"301 (Class Room)": { x: 0.28, y: 0.20 },
+"302 (Class Room)": { x: 0.66, y: 0.20 },
+"Seminar Hall": { x: 0.83, y: 0.20 },
+"CAD Lab": { x: 0.83, y: 0.20 },
+"Library": { x: 0.83, y: 0.20 }
+};
+
+window.onload = function() {
+    drawPreview();
+    loadPlaces("College");
+};
+
+function changeLanguage() {
+    currentLang = document.getElementById('sel-lang').value;
+    var L = LANG_PACK[currentLang];
+
+    document.getElementById('lbl-start').innerText = L.startLbl;
+    document.getElementById('lbl-end').innerText = L.endLbl;
+    document.getElementById('btn-start-txt').innerText = L.startBtn;
+    document.getElementById('btn-ar-txt').innerText = L.arBtn;
+
+    showAIMessage(L.aiGreeting);
+}
+
+function showAIMessage(msg) {
+    var bubble = document.getElementById('ai-bubble');
+    document.getElementById('ai-msg').innerText = "🤖 " + msg;
+    bubble.style.display = 'flex';
+    speakText(msg);
+}
+
+function startInteractiveAI() {
+    var L = LANG_PACK[currentLang];
+    showAIMessage(L.aiGreeting);
+
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return;
+
+    var r = new SR();
+    r.lang = L.speechCode;
+
+    r.onresult = function(e) {
+        var spoken = e.results[0][0].transcript.toLowerCase();
+        var opts = document.getElementById('sel-end').options;
+
+        for (var i = 0; i < opts.length; i++) {
+            if (spoken.indexOf(opts[i].value.toLowerCase()) > -1) {
+                document.getElementById('sel-end').value = opts[i].value;
+                showAIMessage(L.aiFound + opts[i].value);
+                setTimeout(function() {
+                    startNav(false);
+                }, 1000);
+                return;
+            }
+        }
+
+        showAIMessage("Heard: " + spoken);
+    };
+
+    setTimeout(function() {
+        r.start();
+    }, 1200);
+}
+
+function translateInstruction(wp) {
+    var L = LANG_PACK[currentLang];
+
+    if (currentLang === "en") return wp.instruction;
+
+    var low = wp.instruction.toLowerCase();
+    var dir = L.straight;
+
+    if (low.indexOf("left") > -1) dir = L.left;
+    else if (low.indexOf("right") > -1) dir = L.right;
+    else if (low.indexOf("up") > -1) dir = L.up;
+    else if (low.indexOf("down") > -1) dir = L.down;
+
+    return dir + " (" + wp.steps + " " + L.stepsWord + ") → " + wp.to;
+}
+
+function selectCategory(cat, el) {
+    currentCat = cat;
+
+    document.querySelectorAll('.cat-pill').forEach(function(p) {
+        p.classList.remove('active');
+    });
+
+    if (el) el.classList.add('active');
+
+    loadPlaces(cat);
+}
+
+async function loadPlaces(cat) {
+    try {
+        var res = await fetch('/api/nearby?category=' + cat + '&lat=12.5235&lon=76.8950');
+        var data = await res.json();
+
+        places = data.places;
+
+        var sel = document.getElementById('sel-place');
+        sel.innerHTML = '';
+
+        places.forEach(function(p) {
+            sel.add(new Option(p.name + ' (' + p.distance_km + ' km)', p.id));
         });
 
+        onPlaceChange();
+    } catch (e) {
+        console.error("Places loading error:", e);
+    }
+}
 
-        // SHARED ROOM COORDINATES
+function onPlaceChange() {
+    var p = places.find(function(x) {
+        return String(x.id) === document.getElementById('sel-place').value;
+    });
 
-        var sharedCoords = {
+    if (!p) return;
 
-            "Main Entrance": { x: 0.50, y: 0.86 },
+    document.getElementById('place-name').innerText = p.name;
 
-            "Stairs (Ground Floor)": { x: 0.50, y: 0.72 },
+    var box = document.getElementById('dept-chips');
+    box.innerHTML = '';
 
-            "BS HOD Room": { x: 0.19, y: 0.72 },
-            "EEE HOD Room": { x: 0.19, y: 0.72 },
-            "Civil HOD Room": { x: 0.19, y: 0.72 },
-            "CRC HOD Room": { x: 0.19, y: 0.72 },
-            "Principal Room": { x: 0.19, y: 0.72 },
+    p.departments.forEach(function(d, i) {
+        var c = document.createElement('div');
 
-            "DS HOD Room": { x: 0.36, y: 0.72 },
-            "EEE Lab": { x: 0.36, y: 0.72 },
-            "Civil Lab": { x: 0.36, y: 0.72 },
-            "CRC Lab": { x: 0.36, y: 0.72 },
-            "Computer Lab": { x: 0.36, y: 0.72 },
+        c.className = 'chip' + (i === 0 ? ' active' : '');
+        c.innerText = d;
 
-            "DS Lab": { x: 0.74, y: 0.72 },
-            "Project Room": { x: 0.74, y: 0.72 },
-            "Survey Lab": { x: 0.74, y: 0.72 },
-            "Research Room": { x: 0.74, y: 0.72 },
-            "Placement Class Room": { x: 0.74, y: 0.72 },
-
-            "Stairs (First Floor)": { x: 0.50, y: 0.48 },
-
-            "201 (Class Room)": { x: 0.28, y: 0.45 },
-            "202 (Class Room)": { x: 0.66, y: 0.45 },
-            "203 (Class Room)": { x: 0.83, y: 0.45 },
-
-            "Stairs (Second Floor)": { x: 0.50, y: 0.23 },
-
-            "301 (Class Room)": { x: 0.28, y: 0.20 },
-            "302 (Class Room)": { x: 0.66, y: 0.20 },
-            "Seminar Hall": { x: 0.83, y: 0.20 },
-
-            "CAD Lab": { x: 0.83, y: 0.20 },
-            "Library": { x: 0.83, y: 0.20 }
-
+        c.onclick = function() {
+            selectDept(d, c);
         };
 
+        box.appendChild(c);
 
-        // PAGE LOAD
+        if (i === 0) selectDept(d, c);
+    });
+}
 
-        window.onload = function() {
+async function selectDept(d, el) {
+    dept = d;
+
+    document.querySelectorAll('.chip').forEach(function(c) {
+        c.classList.remove('active');
+    });
+
+    if (el) el.classList.add('active');
+
+    document.getElementById('dept-name').innerText = d + ' • Dijkstra Shortest Path';
+
+    var id = document.getElementById('sel-place').value;
+
+    try {
+        var res = await fetch('/api/rooms?category=' + currentCat + '&place_id=' + id + '&department=' + encodeURIComponent(d));
+        var data = await res.json();
+
+        var s1 = document.getElementById('sel-start');
+        var s2 = document.getElementById('sel-end');
+
+        s1.innerHTML = '';
+        s2.innerHTML = '';
+
+        data.rooms.forEach(function(r, i) {
+            s1.add(new Option(r, r));
+            s2.add(new Option(r, r));
+
+            if (i === data.rooms.length - 1) s2.value = r;
+        });
+
+        drawPreview();
+    } catch (e) {
+        console.error("Rooms loading error:", e);
+    }
+}
+
+// QR Code Scanner
+
+function openQRScanner(targetField) {
+    qrTarget = targetField;
+
+    document.getElementById('qr-modal-title').innerText =
+        targetField === 'start' ? "📷 Scan START Location QR" : "📷 Scan DESTINATION QR";
+
+    document.getElementById('qr-modal').style.display = 'flex';
+
+    try {
+        qrScanner = new Html5Qrcode("qr-reader");
+
+        qrScanner.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: 220 },
+            function(decodedText) {
+                applyQRResult(decodedText);
+            }
+        ).catch(function(e) {
+            console.error("QR camera error:", e);
+        });
+
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function closeQRScanner() {
+    if (qrScanner) {
+        qrScanner.stop().then(function() {
+            qrScanner.clear();
+        }).catch(function() {});
+
+        qrScanner = null;
+    }
+
+    document.getElementById('qr-modal').style.display = 'none';
+}
+
+function applyQRResult(roomText) {
+    closeQRScanner();
+
+    var targetSelect = document.getElementById(
+        qrTarget === 'start' ? 'sel-start' : 'sel-end'
+    );
+
+    for (var i = 0; i < targetSelect.options.length; i++) {
+        if (targetSelect.options[i].value.toLowerCase().indexOf(roomText.toLowerCase()) > -1) {
+            targetSelect.value = targetSelect.options[i].value;
+
+            speakText(
+                (qrTarget === 'start' ? "Start set to " : "Destination set to ") +
+                targetSelect.value
+            );
 
             drawPreview();
-            loadPlaces("College");
-
-        };
-
-
-        // SELECT CATEGORY
-
-        function selectCategory(cat, el) {
-
-            currentCat = cat;
-
-            document.querySelectorAll('.cat-pill').forEach(function(p) {
-                p.classList.remove('active');
-            });
-
-            if (el) {
-                el.classList.add('active');
-            }
-
-            loadPlaces(cat);
-
+            return;
         }
-
-
-        // LOAD NEARBY PLACES
-
-        async function loadPlaces(cat) {
-
-            var sel = document.getElementById('sel-place');
-
-            sel.innerHTML = '<option>Loading places...</option>';
-
-            try {
-
-                var res = await fetch(
-                    '/api/nearby?category=' + encodeURIComponent(cat) +
-                    '&lat=12.5235&lon=76.8950'
-                );
-
-                if (!res.ok) {
-                    throw new Error("Unable to load places");
-                }
-
-                var data = await res.json();
-
-                places = data.places || [];
-
-                sel.innerHTML = '';
-
-                if (places.length === 0) {
-
-                    sel.add(new Option("No places found", ""));
-                    document.getElementById('place-name').innerText = "No places available";
-                    document.getElementById('dept-chips').innerHTML = "";
-                    document.getElementById('sel-start').innerHTML = "";
-                    document.getElementById('sel-end').innerHTML = "";
-
-                    return;
-
-                }
-
-                places.forEach(function(p) {
-
-                    sel.add(
-                        new Option(
-                            p.name + ' (' + p.distance_km + ' km)',
-                            p.id
-                        )
-                    );
-
-                });
-
-                onPlaceChange();
-
-            } catch (error) {
-
-                console.error(error);
-                sel.innerHTML = '<option value="">Unable to load places</option>';
-                alert("Error loading places. Please check your backend server.");
-
-            }
-
-        }
-
-
-        // PLACE CHANGE
-
-        function onPlaceChange() {
-
-            var p = places.find(function(x) {
-
-                return String(x.id) === String(
-                    document.getElementById('sel-place').value
-                );
-
-            });
-
-            if (!p) return;
-
-            document.getElementById('place-name').innerText = p.name;
-
-            var box = document.getElementById('dept-chips');
-
-            box.innerHTML = '';
-
-            (p.departments || []).forEach(function(d, i) {
-
-                var c = document.createElement('div');
-
-                c.className = 'chip' + (i === 0 ? ' active' : '');
-
-                c.innerText = d;
-
-                c.onclick = function() {
-                    selectDept(d, c);
-                };
-
-                box.appendChild(c);
-
-                if (i === 0) {
-                    selectDept(d, c);
-                }
-
-            });
-
-        }
-
-
-        // SELECT DEPARTMENT
-
-        async function selectDept(d, el) {
-
-            dept = d;
-
-            document.querySelectorAll('.chip').forEach(function(c) {
-                c.classList.remove('active');
-            });
-
-            if (el) {
-                el.classList.add('active');
-            }
-
-            document.getElementById('dept-name').innerText =
-                d + ' • 3D Indoor Map';
-
-            var id = document.getElementById('sel-place').value;
-
-            try {
-
-                var res = await fetch(
-                    '/api/rooms?category=' + encodeURIComponent(currentCat) +
-                    '&place_id=' + encodeURIComponent(id) +
-                    '&department=' + encodeURIComponent(d)
-                );
-
-                if (!res.ok) {
-                    throw new Error("Unable to load rooms");
-                }
-
-                var data = await res.json();
-
-                var s1 = document.getElementById('sel-start');
-                var s2 = document.getElementById('sel-end');
-
-                s1.innerHTML = '';
-                s2.innerHTML = '';
-
-                var rooms = data.rooms || [];
-
-                rooms.forEach(function(r, i) {
-
-                    s1.add(new Option(r, r));
-                    s2.add(new Option(r, r));
-
-                    if (i === rooms.length - 1) {
-                        s2.value = r;
-                    }
-
-                });
-
-                drawPreview();
-
-            } catch (error) {
-
-                console.error(error);
-                alert("Unable to load department rooms.");
-
-            }
-
-        }
-
-
-        // DRAW PREVIEW MAP
-
-        function drawPreview() {
-
-            var c = document.getElementById('preview-canvas');
-
-            c.width = window.innerWidth;
-            c.height = window.innerHeight;
-
-            var ctx = c.getContext('2d');
-
-            ctx.fillStyle = '#eef2f6';
-            ctx.fillRect(0, 0, c.width, c.height);
-
-            var activeImg = deptImages[dept];
-
-            if (activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
-
-                ctx.drawImage(
-                    activeImg,
-                    8,
-                    120,
-                    c.width - 16,
-                    c.height * 0.44
-                );
-
-            } else {
-
-                ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 24;
-
-                ctx.beginPath();
-
-                ctx.moveTo(c.width / 2, 100);
-                ctx.lineTo(c.width / 2, 420);
-
-                ctx.moveTo(30, 260);
-                ctx.lineTo(c.width - 30, 260);
-
-                ctx.stroke();
-
-            }
-
-        }
-
-
-        // REQUEST MOTION SENSORS
-
-        async function requestMotionSensors() {
-
-            if (
-                typeof DeviceMotionEvent !== 'undefined' &&
-                typeof DeviceMotionEvent.requestPermission === 'function'
-            ) {
-
-                try {
-
-                    var perm = await DeviceMotionEvent.requestPermission();
-
-                    if (perm === 'granted') {
-
-                        document.getElementById('sensor-status').innerText =
-                            "🚶 Auto-Step Sensor Active";
-
-                    }
-
-                } catch (e) {
-                    console.log("Motion permission error:", e);
-                }
-
-            } else {
-
-                document.getElementById('sensor-status').innerText =
-                    "🚶 Auto-Step Sensor Active";
-
-            }
-
-            if (
-                typeof DeviceOrientationEvent !== 'undefined' &&
-                typeof DeviceOrientationEvent.requestPermission === 'function'
-            ) {
-
-                try {
-
-                    await DeviceOrientationEvent.requestPermission();
-
-                } catch (e) {
-                    console.log("Orientation permission error:", e);
-                }
-
-            }
-
-        }
-
-
-        // START NAVIGATION
-
-        async function startNav(withCam) {
-
-            await requestMotionSensors();
-
-            var id = document.getElementById('sel-place').value;
-            var s = document.getElementById('sel-start').value;
-            var e = document.getElementById('sel-end').value;
-
-            if (!id || !s || !e) {
-
-                alert("Please select a place, start location and destination.");
-                return;
-
-            }
-
-            try {
-
-                var res = await fetch(
-                    '/api/navigate?category=' + encodeURIComponent(currentCat) +
-                    '&place_id=' + encodeURIComponent(id) +
-                    '&department=' + encodeURIComponent(dept) +
-                    '&start=' + encodeURIComponent(s) +
-                    '&end=' + encodeURIComponent(e)
-                );
-
-                if (!res.ok) {
-                    throw new Error("Navigation request failed");
-                }
-
-                var data = await res.json();
-
-                if (
-                    data.status === 'success' ||
-                    data.status === 'arrived'
-                ) {
-
-                    document.getElementById('explore-screen').style.display = 'none';
-                    document.getElementById('nav-screen').style.display = 'flex';
-
-                    route = data.waypoints || [];
-                    idx = 0;
-                    stepDetectedCount = 0;
-
-                    if (route.length > 0) {
-
-                        loadStep(0);
-
-                    } else {
-
-                        document.getElementById('arrow-icon').innerText = '🏁';
-                        document.getElementById('step-instr').innerText = 'Destination reached';
-                        document.getElementById('dest-title').innerText = 'Arrived!';
-                        document.getElementById('eta-val').innerText = '0 min';
-                        document.getElementById('dist-val').innerText = '0 m • Arrived';
-
-                    }
-
-                    if (withCam) {
-                        enableCam();
-                    } else {
-                        disableCam();
-                    }
-
-                    requestAnimationFrame(drawNav);
-
-                } else {
-
-                    alert(data.message || "No route found.");
-
-                }
-
-            } catch (error) {
-
-                console.error(error);
-                alert("Navigation failed. Please check your backend server.");
-
-            }
-
-        }
-
-
-        // STOP NAVIGATION
-
-        function stopNav() {
-
-            disableCam();
-
-            route = [];
-
-            document.getElementById('nav-screen').style.display = 'none';
-            document.getElementById('explore-screen').style.display = 'flex';
-
-            drawPreview();
-
-        }
-
-
-        // CAMERA TOGGLE
-
-        async function toggleCam() {
-
-            if (camOn) {
-                disableCam();
-            } else {
-                await enableCam();
-            }
-
-        }
-
-
-        // ENABLE CAMERA
-
-        async function enableCam() {
-
-            try {
-
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    throw new Error("Camera is not supported");
-                }
-
-                stream = await navigator.mediaDevices.getUserMedia({
-
-                    video: {
-                        facingMode: {
-                            ideal: 'environment'
-                        }
-                    }
-
-                });
-
-                var v = document.getElementById('cam-feed');
-
-                v.srcObject = stream;
-                v.style.display = 'block';
-
-                document.getElementById('ar-overlay').style.display = 'flex';
-
-                document.getElementById('cam-btn').classList.add('active');
-
-                camOn = true;
-
-            } catch (e) {
-
-                console.error(e);
-                alert('Camera permission needed. Please allow camera access.');
-
-            }
-
-        }
-
-
-        // DISABLE CAMERA
-
-        function disableCam() {
-
-            if (stream) {
-
-                stream.getTracks().forEach(function(t) {
-                    t.stop();
-                });
-
-                stream = null;
-
-            }
-
-            document.getElementById('cam-feed').srcObject = null;
-
-            document.getElementById('cam-feed').style.display = 'none';
-
-            document.getElementById('ar-overlay').style.display = 'none';
-
-            document.getElementById('cam-btn').classList.remove('active');
-
-            camOn = false;
-
-        }
-
-
-        // DRAW NAVIGATION MAP
-
-        function drawNav() {
-
-            if (
-                document.getElementById('nav-screen').style.display !== 'flex'
-            ) {
-                return;
-            }
-
-            var c = document.getElementById('nav-canvas');
-
-            c.width = window.innerWidth;
-            c.height = window.innerHeight;
-
-            var ctx = c.getContext('2d');
-
-            var activeImg = deptImages[dept];
-
-            if (
-                activeImg &&
-                activeImg.complete &&
-                activeImg.naturalWidth > 0
-            ) {
-
-                ctx.fillStyle = "#e2e8f0";
-                ctx.fillRect(0, 0, c.width, c.height);
-
-                var imgTop = 95;
-                var imgHeight = c.height - 175;
-
-                ctx.drawImage(
-                    activeImg,
-                    0,
-                    imgTop,
-                    c.width,
-                    imgHeight
-                );
-
-                if (route.length > 0 && idx < route.length) {
-
-                    var p1 = sharedCoords[route[idx].from] ||
-                        { x: 0.50, y: 0.86 };
-
-                    var p2 = sharedCoords[route[idx].to] ||
-                        { x: 0.50, y: 0.20 };
-
-                    var sx = p1.x * c.width;
-                    var sy = imgTop + (p1.y * imgHeight);
-
-                    var ex = p2.x * c.width;
-                    var ey = imgTop + (p2.y * imgHeight);
-
-                    var prog = 1 - (stepsLeft / totalSteps);
-
-                    var cx = sx + (ex - sx) * prog;
-                    var cy = sy + (ey - sy) * prog;
-
-
-                    // BLUE ROUTE PATH LINE
-
-                    ctx.strokeStyle = "#ffffff";
-                    ctx.lineWidth = 10;
-                    ctx.lineCap = "round";
-
-                    ctx.beginPath();
-                    ctx.moveTo(cx, cy);
-                    ctx.lineTo(ex, ey);
-                    ctx.stroke();
-
-
-                    ctx.strokeStyle = "#1a73e8";
-                    ctx.lineWidth = 6;
-
-                    ctx.beginPath();
-                    ctx.moveTo(cx, cy);
-                    ctx.lineTo(ex, ey);
-                    ctx.stroke();
-
-
-                    // RED DESTINATION PIN
-
-                    ctx.fillStyle = "#ea4335";
-
-                    ctx.beginPath();
-                    ctx.arc(ex, ey - 8, 10, 0, Math.PI * 2);
-                    ctx.fill();
-
-
-                    // MOVING BLUE USER CURSOR
-
-                    ctx.fillStyle = "#ffffff";
-
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, 13, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    ctx.fillStyle = "#1a73e8";
-
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, 9, 0, Math.PI * 2);
-                    ctx.fill();
-
-                }
-
-            } else {
-
-                ctx.fillStyle = '#0b2533';
-                ctx.fillRect(0, 0, c.width, c.height);
-
-                var cx = c.width / 2;
-                var cy = c.height * 0.68;
-
-                ctx.strokeStyle = '#163d52';
-                ctx.lineWidth = 30;
-
-                ctx.beginPath();
-
-                ctx.moveTo(cx, c.height);
-                ctx.lineTo(cx, 100);
-
-                ctx.moveTo(20, cy - 170);
-                ctx.lineTo(c.width - 20, cy - 170);
-
-                ctx.stroke();
-
-
-                if (route.length > 0 && idx < route.length) {
-
-                    var len = Math.max(
-                        30,
-                        220 * (stepsLeft / totalSteps)
-                    );
-
-                    var dy = cy - len;
-
-                    ctx.strokeStyle = '#38bdf8';
-                    ctx.lineWidth = 12;
-                    ctx.lineCap = 'round';
-
-                    ctx.beginPath();
-                    ctx.moveTo(cx, cy);
-                    ctx.lineTo(cx, dy);
-                    ctx.stroke();
-
-                    ctx.fillStyle = '#ef4444';
-
-                    ctx.beginPath();
-                    ctx.arc(cx, dy - 12, 13, 0, Math.PI * 2);
-                    ctx.fill();
-
-                }
-
-                ctx.fillStyle = '#ffffff';
-
-                ctx.beginPath();
-                ctx.arc(cx, cy, 18, 0, Math.PI * 2);
-                ctx.fill();
-
-            }
-
-
-            // AR ARROW ROTATION
-
-            if (camOn) {
-
-                var arAngle = ((heading + offset) % 360) - bearing;
-
-                document.getElementById('ar-arrow').style.transform =
-                    'perspective(400px) rotateX(45deg) rotateZ(' +
-                    (-arAngle) + 'deg)';
-
-            }
+    }
+
+    alert("QR Scanned: " + roomText);
+}
+
+function drawPreview() {
+    var c = document.getElementById('preview-canvas');
+
+    c.width = window.innerWidth;
+    c.height = window.innerHeight;
+
+    var ctx = c.getContext('2d');
+
+    ctx.fillStyle = '#eef2f6';
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    var activeImg = deptImages[dept];
+
+    if (activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
+        ctx.drawImage(activeImg, 8, 125, c.width - 16, c.height * 0.43);
+    } else {
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 24;
+
+        ctx.beginPath();
+        ctx.moveTo(c.width / 2, 100);
+        ctx.lineTo(c.width / 2, 420);
+        ctx.moveTo(30, 260);
+        ctx.lineTo(c.width - 30, 260);
+        ctx.stroke();
+    }
+}
+
+async function requestMotionSensors() {
+    if (typeof DeviceMotionEvent !== 'undefined' &&
+        typeof DeviceMotionEvent.requestPermission === 'function') {
+        try {
+            await DeviceMotionEvent.requestPermission();
+        } catch (e) {}
+    }
+
+    if (typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function') {
+        try {
+            await DeviceOrientationEvent.requestPermission();
+        } catch (e) {}
+    }
+}
+
+async function startNav(withCam) {
+    await requestMotionSensors();
+
+    document.getElementById('ai-bubble').style.display = 'none';
+
+    var id = document.getElementById('sel-place').value;
+    var s = document.getElementById('sel-start').value;
+    var e = document.getElementById('sel-end').value;
+
+    try {
+        var res = await fetch(
+            '/api/navigate?category=' + currentCat +
+            '&place_id=' + id +
+            '&department=' + encodeURIComponent(dept) +
+            '&start=' + encodeURIComponent(s) +
+            '&end=' + encodeURIComponent(e)
+        );
+
+        var data = await res.json();
+
+        if (data.status === 'success') {
+            document.getElementById('explore-screen').style.display = 'none';
+            document.getElementById('nav-screen').style.display = 'flex';
+
+            route = data.waypoints;
+            idx = 0;
+            totalRouteSteps = data.total_steps;
+
+            document.getElementById('sensor-status').innerText =
+                "⚡ Dijkstra Shortest: " + totalRouteSteps + " " +
+                LANG_PACK[currentLang].stepsWord;
+
+            loadStep(0);
+
+            if (withCam) enableCam();
+            else disableCam();
 
             requestAnimationFrame(drawNav);
 
+        } else {
+            alert(data.message);
         }
-
-
-        // TEXT TO SPEECH
-
-        function speakText(t) {
-
-            if (!t) return;
-
-            lastVoice = t;
-
-            if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
-                return;
-            }
-
-            window.speechSynthesis.cancel();
-
-            var speech = new SpeechSynthesisUtterance(t);
-
-            window.speechSynthesis.speak(speech);
-
-        }
-
-
-        // COMPASS ALIGNMENT
-
-        function alignCompass() {
-
-            offset = (bearing - heading + 360) % 360;
-
-            speakText('Aligned');
-
-        }
-
-
-        // LOAD NAVIGATION STEP
-
-        function loadStep(i) {
-
-            if (i >= route.length) {
-
-                document.getElementById('arrow-icon').innerText = '🏁';
-
-                document.getElementById('step-instr').innerText =
-                    'Destination reached';
-
-                document.getElementById('dest-title').innerText =
-                    'Arrived!';
-
-                document.getElementById('eta-val').innerText = '0 min';
-
-                document.getElementById('dist-val').innerText =
-                    '0 m • Arrived';
-
-                speakText('You have arrived at your destination');
-
-                route = [];
-
-                return;
-
-            }
-
-            var w = route[i];
-
-            stepsLeft = Number(w.steps) || 0;
-            totalSteps = Math.max(1, stepsLeft);
-
-            bearing = Number(w.bearing) || 0;
-
-            var m = Math.round(stepsLeft * 0.7);
-
-            var instruction = (w.instruction || '').toLowerCase();
-
-            document.getElementById('arrow-icon').innerText =
-                instruction.indexOf('right') > -1 ? '↱' :
-                instruction.indexOf('left') > -1 ? '↰' : '↑';
-
-            document.getElementById('step-instr').innerText =
-                w.instruction || 'Walk straight';
-
-            document.getElementById('dest-title').innerText =
-                'towards ' + w.to;
-
-            document.getElementById('eta-val').innerText =
-                Math.max(1, Math.ceil(m / 60)) + ' min';
-
-            document.getElementById('dist-val').innerText =
-                m + ' m • ' + stepsLeft + ' steps';
-
-            speakText(w.instruction);
-
-        }
-
-
-        // MANUAL STEP MOVEMENT
-
-        function addStep() {
-
-            if (route.length === 0 || stepsLeft <= 0) {
-                return;
-            }
-
-            stepsLeft--;
-
-            var m = Math.round(stepsLeft * 0.7);
-
-            document.getElementById('eta-val').innerText =
-                Math.max(1, Math.ceil(m / 60)) + ' min';
-
-            document.getElementById('dist-val').innerText =
-                m + ' m • ' + stepsLeft + ' steps';
-
-            if (stepsLeft === 0) {
-
-                idx++;
-
-                loadStep(idx);
-
-            }
-
-        }
-
-
-        // VOICE DESTINATION SEARCH
-
-        function voiceRoom() {
-
-            var SR = window.SpeechRecognition ||
-                     window.webkitSpeechRecognition;
-
-            if (!SR) {
-
-                alert('Voice not supported in this browser');
-
-                return;
-
-            }
-
-            var r = new SR();
-
-            r.lang = 'en-US';
-
-            speakText('Say destination room');
-
-            r.onresult = function(e) {
-
-                var txt = e.results[0][0].transcript.toLowerCase();
-
-                var opts = document.getElementById('sel-end').options;
-
-                for (var i = 0; i < opts.length; i++) {
-
-                    if (
-                        txt.indexOf(opts[i].value.toLowerCase()) > -1
-                    ) {
-
-                        document.getElementById('sel-end').value =
-                            opts[i].value;
-
-                        startNav(false);
-
-                        return;
-
-                    }
-
-                }
-
-                alert("Destination room not found. Please try again.");
-
-            };
-
-            r.onerror = function(e) {
-                console.log("Voice recognition error:", e.error);
-            };
-
-            r.start();
-
-        }
-
-
-        // AUTOMATIC FOOTSTEP PEDOMETER ALGORITHM
-
-        window.addEventListener('devicemotion', function(e) {
-
-            if (
-                document.getElementById('nav-screen').style.display !== 'flex'
-            ) {
-                return;
-            }
-
-            var acc = e.accelerationIncludingGravity || e.acceleration;
-
-            if (!acc || acc.x === null || acc.y === null || acc.z === null) {
-                return;
-            }
-
-            var mag = Math.sqrt(
-                (acc.x * acc.x) +
-                (acc.y * acc.y) +
-                (acc.z * acc.z)
-            );
-
-            var delta = Math.abs(mag - prevMag);
-
-            prevMag = mag;
-
-            var now = Date.now();
-
-            // Detects natural footstep impact with 400ms stride filter
-
-            if (
-                delta > 1.8 &&
-                (now - lastStepTime) > 400
-            ) {
-
-                lastStepTime = now;
-
-                stepDetectedCount++;
-
-                document.getElementById('sensor-status').innerText =
-                    "🚶 Walking • " + stepDetectedCount + " steps detected";
-
-                addStep();
-
-            }
-
+    } catch (e) {
+        alert("Navigation error: " + e.message);
+    }
+}
+
+function stopNav() {
+    disableCam();
+
+    document.getElementById('nav-screen').style.display = 'none';
+    document.getElementById('explore-screen').style.display = 'flex';
+}
+
+async function toggleCam() {
+    if (camOn) disableCam();
+    else await enableCam();
+}
+
+async function enableCam() {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } }
         });
 
+        var v = document.getElementById('cam-feed');
 
-        // DEVICE ORIENTATION SENSOR
+        v.srcObject = stream;
+        v.style.display = 'block';
 
-        window.addEventListener('deviceorientation', function(e) {
+        document.getElementById('ar-overlay').style.display = 'flex';
+        document.getElementById('cam-btn').classList.add('active');
 
-            if (e.webkitCompassHeading !== undefined) {
+        camOn = true;
 
-                heading = e.webkitCompassHeading;
+    } catch (e) {
+        alert('Camera permission needed');
+    }
+}
 
-            } else if (e.alpha !== null) {
+function disableCam() {
+    if (stream) {
+        stream.getTracks().forEach(function(t) {
+            t.stop();
+        });
+        stream = null;
+    }
 
-                heading = 360 - e.alpha;
+    document.getElementById('cam-feed').style.display = 'none';
+    document.getElementById('ar-overlay').style.display = 'none';
+    document.getElementById('cam-btn').classList.remove('active');
 
+    camOn = false;
+}
+
+function drawNav() {
+    if (document.getElementById('nav-screen').style.display !== 'flex') return;
+
+    var c = document.getElementById('nav-canvas');
+
+    c.width = window.innerWidth;
+    c.height = window.innerHeight;
+
+    var ctx = c.getContext('2d');
+    var activeImg = deptImages[dept];
+
+    if (activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
+
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        var imgTop = 95;
+        var imgHeight = c.height - 175;
+
+        ctx.drawImage(activeImg, 0, imgTop, c.width, imgHeight);
+
+        if (route.length > 0 && idx < route.length) {
+
+            var p1 = sharedCoords[route[idx].from] || { x: 0.50, y: 0.86 };
+            var p2 = sharedCoords[route[idx].to] || { x: 0.50, y: 0.20 };
+
+            var sx = p1.x * c.width;
+            var sy = imgTop + (p1.y * imgHeight);
+
+            var ex = p2.x * c.width;
+            var ey = imgTop + (p2.y * imgHeight);
+
+            var prog = 1 - (stepsLeft / totalSteps);
+
+            var cx = sx + (ex - sx) * prog;
+            var cy = sy + (ey - sy) * prog;
+
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 10;
+            ctx.lineCap = "round";
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+
+            for (var k = idx; k < route.length; k++) {
+                var pt = sharedCoords[route[k].to] || { x: 0.50, y: 0.20 };
+                ctx.lineTo(pt.x * c.width, imgTop + (pt.y * imgHeight));
             }
 
-        });
+            ctx.stroke();
 
+            ctx.strokeStyle = "#1a73e8";
+            ctx.lineWidth = 6;
 
-        // REDRAW CANVAS WHEN WINDOW SIZE CHANGES
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
 
-        window.addEventListener('resize', function() {
-
-            drawPreview();
-
-            if (
-                document.getElementById('nav-screen').style.display === 'flex'
-            ) {
-                drawNav();
+            for (var k = idx; k < route.length; k++) {
+                var pt = sharedCoords[route[k].to] || { x: 0.50, y: 0.20 };
+                ctx.lineTo(pt.x * c.width, imgTop + (pt.y * imgHeight));
             }
 
-        });
+            ctx.stroke();
 
-    </script>
+            var finalPt = sharedCoords[route[route.length - 1].to] || { x: 0.50, y: 0.20 };
 
+            ctx.fillStyle = "#ea4335";
+            ctx.beginPath();
+            ctx.arc(finalPt.x * c.width, imgTop + (finalPt.y * imgHeight) - 8, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#1a73e8";
+            ctx.beginPath();
+            ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+    } else {
+
+        ctx.fillStyle = '#0b2533';
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        var cx = c.width / 2;
+        var cy = c.height * 0.68;
+
+        ctx.strokeStyle = '#163d52';
+        ctx.lineWidth = 30;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, c.height);
+        ctx.lineTo(cx, 100);
+        ctx.moveTo(20, cy - 170);
+        ctx.lineTo(c.width - 20, cy - 170);
+        ctx.stroke();
+
+        if (route.length > 0 && idx < route.length) {
+
+            var len = Math.max(30, 220 * (stepsLeft / totalSteps));
+            var dy = cy - len;
+
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 12;
+            ctx.lineCap = 'round';
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx, dy);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(cx, dy - 12, 13, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    if (camOn) {
+        var arAngle = ((heading + offset) % 360) - bearing;
+
+        document.getElementById('ar-arrow').style.transform =
+            'perspective(400px) rotateX(45deg) rotateZ(' + (-arAngle) + 'deg)';
+    }
+
+    requestAnimationFrame(drawNav);
+}
+
+function speakText(t) {
+    lastVoice = t;
+
+    window.speechSynthesis.cancel();
+
+    var u = new SpeechSynthesisUtterance(t);
+    u.lang = LANG_PACK[currentLang].speechCode;
+
+    window.speechSynthesis.speak(u);
+}
+
+function alignCompass() {
+    offset = (bearing - heading + 360) % 360;
+    speakText('Aligned');
+}
+
+function loadStep(i) {
+    var L = LANG_PACK[currentLang];
+
+    if (i >= route.length) {
+
+        document.getElementById('arrow-icon').innerText = '🏁';
+        document.getElementById('step-instr').innerText = L.arrived;
+        document.getElementById('dest-title').innerText = 'Arrived!';
+
+        document.getElementById('eta-val').innerText = '0 min';
+        document.getElementById('dist-val').innerText = '0 m • 0 ' + L.stepsWord;
+
+        speakText(L.arrived);
+
+        route = [];
+        return;
+    }
+
+    var w = route[i];
+
+    stepsLeft = w.steps;
+    totalSteps = w.steps;
+    bearing = w.bearing;
+
+    var m = Math.round(stepsLeft * 0.7);
+    var localInstr = translateInstruction(w);
+
+    document.getElementById('arrow-icon').innerText =
+        w.instruction.toLowerCase().indexOf('right') > -1 ? '↱' :
+        w.instruction.toLowerCase().indexOf('left') > -1 ? '↰' : '↑';
+
+    document.getElementById('step-instr').innerText = localInstr;
+    document.getElementById('dest-title').innerText = L.towards + w.to;
+
+    document.getElementById('eta-val').innerText =
+        Math.max(1, Math.ceil(m / 60)) + ' min';
+
+    document.getElementById('dist-val').innerText =
+        m + ' m • ' + stepsLeft + ' ' + L.stepsWord;
+
+    speakText(localInstr);
+}
+
+function addStep() {
+    if (route.length === 0 || stepsLeft <= 0) return;
+
+    stepsLeft--;
+
+    var L = LANG_PACK[currentLang];
+    var m = Math.round(stepsLeft * 0.7);
+
+    document.getElementById('eta-val').innerText =
+        Math.max(1, Math.ceil(m / 60)) + ' min';
+
+    document.getElementById('dist-val').innerText =
+        m + ' m • ' + stepsLeft + ' ' + L.stepsWord;
+
+    if (stepsLeft === 0) {
+        idx++;
+        loadStep(idx);
+    }
+}
+
+window.addEventListener('devicemotion', function(e) {
+
+    if (document.getElementById('nav-screen').style.display !== 'flex') return;
+
+    var acc = e.accelerationIncludingGravity || e.acceleration;
+    if (!acc) return;
+
+    var mag = Math.sqrt(
+        (acc.x * acc.x) +
+        (acc.y * acc.y) +
+        (acc.z * acc.z)
+    );
+
+    var delta = Math.abs(mag - prevMag);
+    prevMag = mag;
+
+    var now = Date.now();
+
+    if (delta > 1.8 && (now - lastStepTime) > 400) {
+        lastStepTime = now;
+        addStep();
+    }
+});
+
+window.addEventListener('deviceorientation', function(e) {
+
+    if (e.webkitCompassHeading !== undefined) {
+        heading = e.webkitCompassHeading;
+    } else if (e.alpha !== null) {
+        heading = 360 - e.alpha;
+    }
+
+});
+
+window.addEventListener('resize', function() {
+    drawPreview();
+});
+
+</script>
 </body>
 </html>
