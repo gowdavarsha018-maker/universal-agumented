@@ -788,60 +788,63 @@ function showAIMessage(msg, listenAfter) {
     window.speechSynthesis.speak(u);
 }
 
-function startInteractiveAI() {
-    var L = LANG_PACK[currentLang];
-    showAIMessage(L.aiGreeting, true);
-}
-
-function startVoiceCapture() {
-    var L = LANG_PACK[currentLang];
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    if (!SR) {
-        alert("Voice recognition not supported in this browser. Please use Chrome.");
-        return;
-    }
-
-    document.getElementById('ai-msg').innerText = "🎙️ " + L.aiListening;
-
-    var r = new SR();
-    r.lang = L.speechCode;
-    r.interimResults = false;
-    r.maxAlternatives = 3;
-
-    r.onresult = function(e) {
-        var spoken = e.results.item(0).item(0).transcript.toLowerCase();
-        var opts = document.getElementById('sel-end').options;
-
-        for (var i = 0; i < opts.length; i++) {
-            var roomName = opts.item(i).value.toLowerCase();
-            var words = roomName.replace(/[()]/g, '').split(' ');
-
-            var matched = words.some(function(w) {
-                return w.length > 2 && spoken.indexOf(w) > -1;
-            });
-
-            if (spoken.indexOf(roomName) > -1 || matched) {
-                document.getElementById('sel-end').value = opts.item(i).value;
-                showAIMessage(L.aiFound + opts.item(i).value, false);
-
-                setTimeout(function() {
-                    startNav(false);
-                }, 1500);
-
-                return;
-            }
+        function startInteractiveAI() {
+            var L = LANG_PACK[currentLang];
+            document.getElementById('ai-bubble').style.display = 'flex';
+            document.getElementById('ai-msg').innerText = "🤖 " + L.aiGreeting;
+            speakText(L.aiGreeting);
+            startVoiceCapture();
         }
 
-        showAIMessage(L.aiNotFound + " (" + spoken + ")", false);
-    };
+        function processAIQuery(queryText) {
+            if (!queryText) return;
+            var L = LANG_PACK[currentLang];
+            var spoken = queryText.toLowerCase().trim();
+            var opts = document.getElementById('sel-end').options;
 
-    r.onerror = function() {
-        document.getElementById('ai-msg').innerText = "⚠️ Mic blocked or no speech detected.";
-    };
+            for (var i = 0; i < opts.length; i++) {
+                var roomName = opts[i].value.toLowerCase();
+                var words = roomName.replace(/[()]/g, '').split(' ');
+                var matched = words.some(function(w) { return w.length > 1 && spoken.indexOf(w) > -1; });
+                if (spoken.indexOf(roomName) > -1 || matched) {
+                    document.getElementById('sel-end').value = opts[i].value;
+                    document.getElementById('ai-msg').innerText = "🤖 " + L.aiFound + opts[i].value;
+                    speakText(L.aiFound + opts[i].value);
+                    setTimeout(function() { startNav(false); }, 1500);
+                    return;
+                }
+            }
+            document.getElementById('ai-msg').innerText = "🤖 " + L.aiNotFound + " (" + queryText + ")";
+            speakText(L.aiNotFound);
+        }
 
-    r.start();
-}
+        function startVoiceCapture() {
+            var L = LANG_PACK[currentLang];
+            var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) {
+                document.getElementById('ai-msg').innerText = "⚠️ Voice not supported. Type room name below:";
+                return;
+            }
+            try {
+                var r = new SR();
+                r.lang = L.speechCode;
+                r.interimResults = false;
+                r.onstart = function() {
+                    document.getElementById('ai-msg').innerText = "🎙️ " + L.aiListening;
+                };
+                r.onresult = function(e) {
+                    var transcript = e.results[0][0].transcript;
+                    document.getElementById('ai-text-input').value = transcript;
+                    processAIQuery(transcript);
+                };
+                r.onerror = function(err) {
+                    document.getElementById('ai-msg').innerText = "⚠️ Mic blocked (" + err.error + "). Type room name below:";
+                };
+                r.start();
+            } catch (ex) {
+                document.getElementById('ai-msg').innerText = "⚠️ Type room name below:";
+            }
+        }
 
 function translateInstruction(wp) {
     var L = LANG_PACK[currentLang];
