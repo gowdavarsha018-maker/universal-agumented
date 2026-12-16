@@ -482,7 +482,18 @@
         <div class="chips" id="dept-chips"></div>
     </div>
 
-    <div id="ai-bubble">
+            <div id="ai-bubble" style="flex-direction:column; align-items:stretch; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div id="ai-msg">🤖 Hello! Where would you like to go?</div>
+                <button onclick="document.getElementById('ai-bubble').style.display='none'" style="background:none; border:none; color:#94a3b8; font-size:16px; cursor:pointer;">✕</button>
+            </div>
+            <div style="display:flex; gap:6px;">
+                <input type="text" id="ai-text-input" placeholder="Type room (e.g. Seminar Hall, 302)..." style="flex:1; padding:7px 10px; border-radius:10px; border:1px solid #475569; background:#0f172a; color:white; font-size:13px;">
+                <button onclick="processAIQuery(document.getElementById('ai-text-input').value)" style="background:#38bdf8; color:#0f172a; border:none; border-radius:10px; padding:7px 12px; font-weight:700; cursor:pointer;">Go</button>
+                <button onclick="startVoiceCapture()" style="background:#10b981; color:white; border:none; border-radius:10px; padding:7px 10px; font-weight:700; cursor:pointer;">🎙️</button>
+            </div>
+        </div>
+
         <div id="ai-msg">🤖 Hello! Where would you like to go?</div>
         <button onclick="document.getElementById('ai-bubble').style.display='none'"
             style="background:none;border:none;color:#94a3b8;font-size:16px;cursor:pointer;">✕</button>
