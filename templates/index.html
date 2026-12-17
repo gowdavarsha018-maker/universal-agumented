@@ -19,29 +19,29 @@
         .input-group { text-align: left; margin-bottom: 12px; }
         .input-group label { font-size: 11px; font-weight: 700; color: #475569; display: block; margin-bottom: 4px; }
         .input-group input { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid #cbd5e1; font-size: 14px; outline: none; }
-        .input-group input:focus { border-color: #1a73e8; }
         .primary-btn { width: 100%; background: #0b57d0; color: #fff; border: none; border-radius: 24px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 6px; }
         .toggle-auth { font-size: 13px; color: #0b57d0; font-weight: 600; margin-top: 12px; cursor: pointer; display: inline-block; }
         .divider { display: flex; align-items: center; gap: 10px; margin: 16px 0; color: #94a3b8; font-size: 12px; }
         .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: #e2e8f0; }
         .social-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-        .social-btn { padding: 10px 6px; border-radius: 12px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        .social-btn { padding: 10px 6px; border-radius: 12px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 12px; font-weight: 700; cursor: pointer; }
 
         .opt-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 6px; margin-bottom: 16px; }
         .opt-pill { padding: 10px 6px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #f8fafc; font-size: 12px; font-weight: 700; cursor: pointer; color: #334155; }
         .opt-pill.selected { background: #e8f0fe; border-color: #1a73e8; color: #1a73e8; }
 
-        .radar-circle { width: 110px; height: 110px; border-radius: 50%; background: rgba(26, 115, 232, 0.12); border: 2px solid #1a73e8; margin: 16px auto; display: flex; align-items: center; justify-content: center; font-size: 40px; position: relative; }
+        .radar-circle { width: 110px; height: 110px; border-radius: 50%; background: rgba(26, 115, 232, 0.12); border: 2px solid #1a73e8; margin: 16px auto; display: flex; align-items: center; justify-content: center; font-size: 40px; }
         .radar-circle.scanning { animation: pulseRadar 1.2s infinite; }
         @keyframes pulseRadar { 0% { box-shadow: 0 0 0 0 rgba(26,115,232,0.5); } 100% { box-shadow: 0 0 0 28px rgba(26,115,232,0); } }
 
         #explore-screen { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: space-between; z-index: 20; background: #eef2f6; }
         #preview-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
         .top-bar { position: relative; z-index: 10; padding: 10px 14px; max-width: 780px; width: 100%; margin: 0 auto; }
-        .search-box { background: #fff; border-radius: 28px; padding: 8px 14px; display: flex; align-items: center; gap: 8px; box-shadow: 0 3px 12px rgba(0,0,0,0.15); }
-        .hamburger-btn { background: #f1f5f9; border: none; border-radius: 50%; width: 34px; height: 34px; font-size: 18px; font-weight: 700; cursor: pointer; color: #0f172a; flex-shrink: 0; }
-        .search-box select { border: none; outline: none; font-size: 14px; font-weight: 600; width: 100%; background: transparent; color: #202124; }
-        .lang-select { border: 1px solid #dadce0 !important; border-radius: 14px; padding: 4px 8px; font-size: 12px !important; width: auto !important; background: #f1f5f9 !important; color: #0b57d0 !important; }
+        .search-box { background: #fff; border-radius: 28px; padding: 8px 12px; display: flex; align-items: center; gap: 6px; box-shadow: 0 3px 12px rgba(0,0,0,0.15); }
+        .icon-circle-btn { background: #f1f5f9; border: none; border-radius: 50%; width: 34px; height: 34px; font-size: 16px; font-weight: 700; cursor: pointer; color: #0f172a; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+        .icon-circle-btn:hover { background: #e2e8f0; }
+        .search-box select { border: none; outline: none; font-size: 13px; font-weight: 600; width: 100%; background: transparent; color: #202124; }
+        .lang-select { border: 1px solid #dadce0 !important; border-radius: 14px; padding: 4px 6px; font-size: 11px !important; width: auto !important; background: #f1f5f9 !important; color: #0b57d0 !important; }
         .cat-row { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; }
         .cat-pill { background: #fff; border: 1px solid #dadce0; border-radius: 20px; padding: 6px 14px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
         .cat-pill.active { background: #1a73e8; color: #fff; border-color: #1a73e8; }
@@ -49,13 +49,23 @@
         .chip { background: #fff; border: 1px solid #dadce0; border-radius: 20px; padding: 6px 12px; font-size: 12px; white-space: nowrap; cursor: pointer; }
         .chip.active { background: #e8f0fe; color: #1967d2; border-color: #1967d2; font-weight: 600; }
 
-        #side-drawer { position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.7); display: none; }
-        .drawer-panel { width: 88%; max-width: 360px; height: 100%; background: #1e293b; color: #fff; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 4px 0 25px rgba(0,0,0,0.5); }
-        .chat-box { flex: 1; background: #0f172a; border-radius: 14px; padding: 12px; overflow-y: auto; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; border: 1px solid #334155; }
-        .chat-msg { padding: 8px 12px; border-radius: 12px; font-size: 13px; max-width: 85%; line-height: 1.4; }
-        .chat-ai { background: #1e293b; color: #e2e8f0; align-self: flex-start; border: 1px solid #38bdf8; }
+        #side-drawer { position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.72); display: none; }
+        .drawer-panel { width: 82%; max-width: 310px; height: 100%; background: #1e293b; color: #fff; padding: 20px 16px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 4px 0 25px rgba(0,0,0,0.5); }
+        .menu-item { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 14px; font-size: 15px; font-weight: 600; color: #e2e8f0; cursor: pointer; margin-bottom: 6px; transition: 0.15s; }
+        .menu-item:hover, .menu-item.active { background: #1a73e8; color: #fff; }
+
+        .app-subpage { position: fixed; inset: 0; z-index: 65; background: #0f172a; color: #fff; display: none; flex-direction: column; }
+        .subpage-header { background: #1e293b; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #334155; }
+        .subpage-title { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .subpage-body { flex: 1; padding: 16px; overflow-y: auto; max-width: 680px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; }
+        .chat-box { flex: 1; background: #1e293b; border-radius: 16px; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; border: 1px solid #334155; margin-bottom: 12px; }
+        .chat-msg { padding: 10px 14px; border-radius: 14px; font-size: 14px; max-width: 85%; line-height: 1.45; }
+        .chat-ai { background: #0f172a; color: #e2e8f0; align-self: flex-start; border: 1px solid #38bdf8; }
         .chat-user { background: #1a73e8; color: #fff; align-self: flex-end; }
-        .share-card { background: #0f172a; border: 1px dashed #38bdf8; border-radius: 12px; padding: 10px; text-align: center; margin-bottom: 10px; }
+        .share-card { background: #1e293b; border: 1px dashed #38bdf8; border-radius: 14px; padding: 12px; text-align: center; margin-bottom: 12px; }
+        .info-card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+        .notif-card { background: #1e293b; border-left: 4px solid #38bdf8; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+        .star-row { display: flex; justify-content: center; gap: 10px; font-size: 32px; margin: 14px 0; cursor: pointer; }
 
         .bottom-sheet { position: relative; z-index: 10; background: #fff; border-radius: 24px 24px 0 0; padding: 14px 18px 20px; box-shadow: 0 -4px 20px rgba(0,0,0,0.15); max-width: 780px; width: 100%; margin: 0 auto; }
         .title { font-size: 18px; font-weight: 700; color: #202124; }
@@ -68,7 +78,7 @@
         .btn-start { flex: 1.2; background: #0b57d0; color: #fff; border: none; border-radius: 24px; padding: 11px; font-size: 14px; font-weight: 700; cursor: pointer; }
         .btn-ar { flex: 1; background: #c2e7ff; color: #001d35; border: none; border-radius: 24px; padding: 11px; font-size: 14px; font-weight: 700; cursor: pointer; }
 
-        #qr-modal { position: fixed; inset: 0; z-index: 70; background: rgba(15, 23, 42, 0.95); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; color: white; }
+        #qr-modal { position: fixed; inset: 0; z-index: 80; background: rgba(15, 23, 42, 0.95); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; color: white; }
         #qr-reader { width: 100%; max-width: 340px; border-radius: 16px; overflow: hidden; border: 2px solid #38bdf8; }
         .qr-demo-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
         .qr-demo-btn { background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8; padding: 6px 12px; border-radius: 16px; font-size: 12px; cursor: pointer; }
@@ -116,9 +126,9 @@
             <div class="toggle-auth" id="auth-toggle-txt" onclick="toggleAuthMode()">New user? Create New Account</div>
             <div class="divider">OR CONTINUE WITH</div>
             <div class="social-row">
-                <button class="social-btn" onclick="completeLogin('Google')">G Google</button>
-                <button class="social-btn" onclick="completeLogin('GitHub')">🐙 GitHub</button>
-                <button class="social-btn" onclick="completeLogin('Facebook')">f Facebook</button>
+                <button class="social-btn" onclick="completeLogin('Google User')">G Google</button>
+                <button class="social-btn" onclick="completeLogin('GitHub User')">🐙 GitHub</button>
+                <button class="social-btn" onclick="completeLogin('Facebook User')">f Facebook</button>
             </div>
         </div>
     </div>
@@ -161,26 +171,103 @@
     <div id="side-drawer" onclick="closeDrawerOnBg(event)">
         <div class="drawer-panel">
             <div>
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <h3 style="font-size:17px;">🤖 AI Assistant & Share</h3>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                    <h3 style="font-size:18px;">🧭 Universal AI</h3>
                     <button onclick="document.getElementById('side-drawer').style.display='none'" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">✕</button>
                 </div>
-                <p style="font-size:11px; color:#94a3b8; margin-top:4px;">Ask anything like ChatGPT or navigate in 5 languages</p>
+                <div class="menu-item active" onclick="goHome()">🏠 Home</div>
+                <div class="menu-item" onclick="openAppPage('page-ai')">🤖 AI Assistant & Share</div>
+                <div class="menu-item" onclick="openAppPage('page-profile')">👤 Profile</div>
+                <div class="menu-item" onclick="openAppPage('page-notif')">🔔 Notifications</div>
+                <div class="menu-item" onclick="openAppPage('page-feedback')">⭐ Feedback</div>
+            </div>
+            <button onclick="location.reload()" style="background:#ef4444; color:#fff; border:none; border-radius:14px; padding:12px; font-weight:700; cursor:pointer; width:100%;">Logout</button>
+        </div>
+    </div>
+
+    <div id="page-ai" class="app-subpage">
+        <div class="subpage-header">
+            <div class="subpage-title">🤖 ChatGPT-Style AI & Share</div>
+            <button onclick="goHome()" style="background:#1a73e8; color:#fff; border:none; border-radius:16px; padding:6px 14px; font-size:12px; font-weight:700; cursor:pointer;">🏠 Home</button>
+        </div>
+        <div class="subpage-body">
+            <div class="share-card">
+                <div style="font-size:11px; color:#94a3b8; font-weight:700;">LIVE LOCATION SHARE CODE</div>
+                <div id="generated-code" style="font-size:20px; font-weight:800; color:#38bdf8; margin:4px 0;">MND-79A4K</div>
+                <button onclick="createShareCode(false)" style="background:#0284c7; color:#fff; border:none; border-radius:12px; padding:6px 14px; font-size:12px; font-weight:700; cursor:pointer;">🔄 Generate & Copy Friend Code</button>
             </div>
             <div class="chat-box" id="chat-history">
-                <div class="chat-msg chat-ai">👋 Hi! I am your Universal AI Assistant. Ask me any question or tell me which room/department you want to visit!</div>
+                <div class="chat-msg chat-ai">👋 Hi! Ask me anything like ChatGPT or say a room/department name to start navigation!</div>
             </div>
-            <div>
-                <div class="share-card">
-                    <div style="font-size:10px; color:#94a3b8; font-weight:700;">LIVE LOCATION SHARE CODE</div>
-                    <div id="generated-code" style="font-size:18px; font-weight:800; color:#38bdf8; margin:4px 0;">MND-79A4K</div>
-                    <button onclick="createShareCode(false)" style="background:#0284c7; color:#fff; border:none; border-radius:12px; padding:6px 12px; font-size:11px; font-weight:700; cursor:pointer;">🔄 Generate & Copy Code</button>
+            <div style="display:flex; gap:8px;">
+                <input type="text" id="drawer-chat-input" placeholder="Ask anything or type room name..." style="flex:1; padding:11px 14px; border-radius:14px; border:1px solid #475569; background:#1e293b; color:#fff; font-size:14px;" onkeypress="if(event.key==='Enter') sendAIChat()">
+                <button onclick="sendAIChat()" style="background:#38bdf8; color:#0f172a; border:none; border-radius:14px; padding:0 16px; font-weight:700; cursor:pointer;">➤</button>
+                <button onclick="startDrawerVoice()" style="background:#10b981; color:#fff; border:none; border-radius:14px; padding:0 14px; font-weight:700; cursor:pointer;">🎙️</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-profile" class="app-subpage">
+        <div class="subpage-header">
+            <div class="subpage-title">👤 User Profile</div>
+            <button onclick="goHome()" style="background:#1a73e8; color:#fff; border:none; border-radius:16px; padding:6px 14px; font-size:12px; font-weight:700; cursor:pointer;">🏠 Home</button>
+        </div>
+        <div class="subpage-body">
+            <div class="info-card" style="text-align:center;">
+                <div style="font-size:52px; margin-bottom:8px;">🧑‍🎓</div>
+                <div id="prof-name" style="font-size:20px; font-weight:800; color:#38bdf8;">Explorer User</div>
+                <div style="font-size:13px; color:#94a3b8; margin-top:4px;">Verified Campus & Indoor Navigator</div>
+            </div>
+            <div class="info-card">
+                <div style="color:#94a3b8; font-size:11px; font-weight:700;">SECURITY GENDER</div>
+                <div id="prof-gender" style="font-size:15px; font-weight:600; margin-bottom:14px;">👨 Male</div>
+                <div style="color:#94a3b8; font-size:11px; font-weight:700;">HOW YOU HEARD ABOUT US</div>
+                <div id="prof-source" style="font-size:15px; font-weight:600; margin-bottom:14px;">📸 Instagram</div>
+                <div style="color:#94a3b8; font-size:11px; font-weight:700;">DETECTED CURRENT LOCATION</div>
+                <div style="font-size:15px; font-weight:600; color:#34d399;">📍 Mandya, Karnataka</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-notif" class="app-subpage">
+        <div class="subpage-header">
+            <div class="subpage-title">🔔 Notifications</div>
+            <button onclick="goHome()" style="background:#1a73e8; color:#fff; border:none; border-radius:16px; padding:6px 14px; font-size:12px; font-weight:700; cursor:pointer;">🏠 Home</button>
+        </div>
+        <div class="subpage-body">
+            <div class="notif-card">
+                <div style="font-weight:700; color:#38bdf8; font-size:15px;">📍 Current Location Verified</div>
+                <div style="color:#cbd5e1; font-size:13px; margin-top:4px;">GPS & indoor beacons locked to Mandya, Karnataka.</div>
+            </div>
+            <div class="notif-card" style="border-left-color:#34d399;">
+                <div style="font-weight:700; color:#34d399; font-size:15px;">⚡ Dijkstra Shortest Path Active</div>
+                <div style="color:#cbd5e1; font-size:13px; margin-top:4px;">All 3D campus, department, hospital, and mall maps are ready.</div>
+            </div>
+            <div class="notif-card" style="border-left-color:#f59e0b;">
+                <div style="font-weight:700; color:#f59e0b; font-size:15px;">🔗 Live Friend Share Ready</div>
+                <div style="color:#cbd5e1; font-size:13px; margin-top:4px;">Generate a live share code anytime inside the AI Assistant page.</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-feedback" class="app-subpage">
+        <div class="subpage-header">
+            <div class="subpage-title">⭐ App Feedback</div>
+            <button onclick="goHome()" style="background:#1a73e8; color:#fff; border:none; border-radius:16px; padding:6px 14px; font-size:12px; font-weight:700; cursor:pointer;">🏠 Home</button>
+        </div>
+        <div class="subpage-body">
+            <div class="info-card">
+                <div style="font-weight:700; font-size:17px; text-align:center;">Rate Your Navigation Experience</div>
+                <div class="star-row" id="star-rating">
+                    <span onclick="setRating(1)">⭐</span>
+                    <span onclick="setRating(2)">⭐</span>
+                    <span onclick="setRating(3)">⭐</span>
+                    <span onclick="setRating(4)">⭐</span>
+                    <span onclick="setRating(5)">⭐</span>
                 </div>
-                <div style="display:flex; gap:6px;">
-                    <input type="text" id="drawer-chat-input" placeholder="Ask AI or type room..." style="flex:1; padding:9px 12px; border-radius:12px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:13px;" onkeypress="if(event.key==='Enter') sendAIChat()">
-                    <button onclick="sendAIChat()" style="background:#38bdf8; color:#0f172a; border:none; border-radius:12px; padding:0 14px; font-weight:700; cursor:pointer;">➤</button>
-                    <button onclick="startDrawerVoice()" style="background:#10b981; color:#fff; border:none; border-radius:12px; padding:0 12px; font-weight:700; cursor:pointer;">🎙️</button>
-                </div>
+                <textarea id="fb-text" rows="5" placeholder="Write your feedback or suggestions here..." style="width:100%; padding:12px; border-radius:12px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:14px; margin-bottom:12px;"></textarea>
+                <button onclick="submitFeedback()" style="width:100%; background:#10b981; color:#fff; border:none; border-radius:14px; padding:12px; font-size:15px; font-weight:700; cursor:pointer;">Submit Feedback</button>
+                <div id="fb-status" style="text-align:center; font-size:14px; color:#34d399; margin-top:12px; font-weight:700;"></div>
             </div>
         </div>
     </div>
@@ -189,7 +276,8 @@
         <canvas id="preview-canvas"></canvas>
         <div class="top-bar">
             <div class="search-box">
-                <button class="hamburger-btn" onclick="openDrawer()">☰</button>
+                <button class="icon-circle-btn" onclick="openDrawer()" title="Menu">☰</button>
+                <button class="icon-circle-btn" onclick="goHome()" title="Home">🏠</button>
                 <select id="sel-place" onchange="onPlaceChange()"></select>
                 <select id="sel-lang" class="lang-select" onchange="changeLanguage()">
                     <option value="en">English</option>
@@ -253,7 +341,7 @@
         </div>
         <div class="right-tools">
             <button class="tool-btn" id="cam-btn" onclick="toggleCam()">📷</button>
-            <button class="tool-btn" onclick="openDrawer()">🤖</button>
+            <button class="tool-btn" onclick="openAppPage('page-ai')">🤖</button>
             <button class="tool-btn" onclick="alignCompass()">🧭</button>
             <button class="tool-btn" onclick="speakText(lastVoice)">🔊</button>
         </div>
@@ -269,7 +357,7 @@
     </div>
 
     <script>
-        var isSignupMode = false;
+        var isSignupMode = false, currentUser = "Explorer", selectedGender = "👨 Male", selectedSource = "📸 Instagram", userRating = 5;
         var currentCat = "College", currentLang = "en", places = [], dept = "", route = [], idx = 0;
         var stepsLeft = 0, totalSteps = 1, totalRouteSteps = 0, bearing = 0, heading = 0, offset = 0;
         var camOn = false, stream = null, lastVoice = "", lastStepTime = 0, prevMag = 9.8, qrScanner = null, qrTarget = "start";
@@ -284,17 +372,17 @@
 
         function completeLogin(socialProvider) {
             var u = document.getElementById('auth-user').value.trim();
-            if (!socialProvider && !u) {
-                alert("Please enter a Username or click Google / GitHub / Facebook.");
-                return;
-            }
+            if (!socialProvider && !u) return alert("Please enter a Username or click Google / GitHub / Facebook.");
+            currentUser = socialProvider || u;
             document.getElementById('login-screen').style.display = 'none';
             document.getElementById('survey-screen').style.display = 'flex';
         }
 
         function selectOpt(gridId, el) {
-            document.querySelectorAll('#' + gridId + ' .opt-pill').forEach(function(p) { p.classList.remove('selected'); });
+document.querySelectorAll('#' + gridId + ' .opt-pill').forEach(function(p) { p.classList.remove('selected'); });
             el.classList.add('selected');
+            if (gridId === 'gender-grid') selectedGender = el.innerText;
+            if (gridId === 'source-grid') selectedSource = el.innerText;
         }
 
         function goToLocationPage() {
@@ -315,10 +403,12 @@
                 radar.classList.remove('scanning');
                 radar.innerText = "✅";
                 txt.innerText = "📍 Current Location Detected: Mandya, Karnataka";
+                txt.style.color = "#0d6548";
+                txt.style.fontWeight = "700";
                 btn.style.display = 'none';
                 document.getElementById('enter-app-btn').style.display = 'block';
                 speakText("Current location detected: Mandya");
-            }, 1800);
+            }, 1600);
         }
 
         function launchMainApp() {
@@ -330,13 +420,43 @@
 
         function openDrawer() {
             document.getElementById('side-drawer').style.display = 'block';
-            createShareCode(true);
         }
 
         function closeDrawerOnBg(e) {
-            if (e.target.id === 'side-drawer') {
-                document.getElementById('side-drawer').style.display = 'none';
+            if (e.target.id === 'side-drawer') document.getElementById('side-drawer').style.display = 'none';
+        }
+
+        function goHome() {
+            document.getElementById('side-drawer').style.display = 'none';
+            document.querySelectorAll('.app-subpage').forEach(function(p) { p.style.display = 'none'; });
+            stopNav();
+            selectCategory('College', document.getElementById('cat-College'));
+        }
+
+        function openAppPage(pageId) {
+            document.getElementById('side-drawer').style.display = 'none';
+            document.querySelectorAll('.app-subpage').forEach(function(p) { p.style.display = 'none'; });
+            document.getElementById(pageId).style.display = 'flex';
+            if (pageId === 'page-ai') createShareCode(true);
+            if (pageId === 'page-profile') {
+                document.getElementById('prof-name').innerText = currentUser;
+                document.getElementById('prof-gender').innerText = selectedGender;
+                document.getElementById('prof-source').innerText = selectedSource;
             }
+        }
+
+        function setRating(stars) {
+            userRating = stars;
+            var spans = document.getElementById('star-rating').children;
+            for (var i = 0; i < spans.length; i++) spans[i].style.opacity = i < stars ? "1" : "0.3";
+        }
+
+        function submitFeedback() {
+            var msg = document.getElementById('fb-text').value.trim();
+            if (!msg) return alert("Please write a short feedback message.");
+            document.getElementById('fb-text').value = "";
+            document.getElementById('fb-status').innerText = "✅ Thank you! Your " + userRating + "-star feedback has been submitted.";
+            speakText("Thank you for your feedback!");
         }
 
         async function createShareCode(silent) {
@@ -347,7 +467,7 @@
             document.getElementById('generated-code').innerText = data.code;
             if (!silent) {
                 if (navigator.clipboard) navigator.clipboard.writeText(data.code);
-                appendChat("ai", "🔗 Share Code " + data.code + " generated for " + data.location + " and copied! Send this to your friend.");
+                appendChat("ai", "🔗 Share Code " + data.code + " generated for " + data.location + " and copied!");
             }
         }
 
@@ -361,7 +481,7 @@
             if (sender === 'ai') speakText(text.replace(/[*#🔗🧭📍]/g, ''));
         }
 
-        function sendAIChat() {
+        async function sendAIChat() {
             var inp = document.getElementById('drawer-chat-input');
             var q = inp.value.trim();
             if (!q) return;
@@ -378,33 +498,28 @@
                     document.getElementById('sel-end').value = opts[i].value;
                     appendChat('ai', "🧭 Found " + opts[i].value + "! Starting Dijkstra shortest route now...");
                     setTimeout(function() {
-                        document.getElementById('side-drawer').style.display = 'none';
+                        document.querySelectorAll('.app-subpage').forEach(function(p) { p.style.display = 'none'; });
                         startNav(false);
                     }, 1500);
                     return;
                 }
             }
 
-            if (low.indexOf("hello") > -1 || low.indexOf("hi") > -1 || low.indexOf("namaskara") > -1) {
-                appendChat('ai', "Namaskara! How can I help you today? You can ask me general questions or say a room name to navigate.");
-            } else if (low.indexOf("mandya") > -1) {
-                appendChat('ai', "Mandya is known as the Sugar City of Karnataka! We currently support 3D indoor & campus maps for PESCE, Mandya University, MIMS, Grand City Hospital, and Mall of Mandya.");
-            } else if (low.indexOf("dijkstra") > -1 || low.indexOf("algorithm") > -1) {
-                appendChat('ai', "We use Dijkstra's Shortest Path Algorithm to calculate the minimum number of steps between your current room and destination.");
-            } else if (low.indexOf("share") > -1 || low.indexOf("code") > -1) {
+            if (low.indexOf("share") > -1 || low.indexOf("code") > -1) {
                 createShareCode(false);
-            } else {
-                appendChat('ai', "I'm your AI Campus & City Guide! Try asking about Mandya, Dijkstra algorithm, or type any room/department name like 'DS Lab', 'Seminar Hall', or 'ICU' to start navigation.");
+                return;
             }
+
+            var pName = document.getElementById('place-name').innerText;
+            var res = await fetch('/api/ai_chat?q=' + encodeURIComponent(q) + '&user=' + encodeURIComponent(currentUser) + '&place=' + encodeURIComponent(pName));
+            var data = await res.json();
+            appendChat('ai', data.reply);
         }
 
         function startDrawerVoice() {
             var L = LANG_PACK[currentLang];
             var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SR) {
-                appendChat('ai', "⚠️ Voice input is supported in Chrome browser.");
-                return;
-            }
+            if (!SR) return appendChat('ai', "⚠️ Voice input is supported in Chrome browser.");
             var r = new SR();
             r.lang = L.speechCode;
             r.onresult = function(e) {
