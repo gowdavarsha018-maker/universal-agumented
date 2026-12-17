@@ -13,108 +13,681 @@ if os.path.exists("static"):
     app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
-def build_dept_graph(ground_left1, ground_left2, ground_right, top_right):
+# =========================================================
+# COLLEGE CAMPUS DATA
+# =========================================================
+
+CAMPUS_ROOMS = [
+    "Main Entrance",
+    "GBL Department",
+    "IS Department",
+    "CRC Department",
+    "EEE Department",
+    "DS Department",
+    "Civil Department",
+    "Admin Block"
+]
+
+CAMPUS_GRAPH = {
+    "Main Entrance": {
+        "GBL Department": (
+            15, 0,
+            "Walk straight 15 steps from Main Entrance to GBL Department."
+        )
+    },
+
+    "GBL Department": {
+        "Main Entrance": (15, 180, "Walk 15 steps back to Main Entrance."),
+        "IS Department": (25, 270, "Turn left and walk 25 steps to IS Department."),
+        "CRC Department": (25, 90, "Turn right and walk 25 steps to CRC Department."),
+        "Admin Block": (35, 0, "Walk straight 35 steps past the fountain to Admin Block.")
+    },
+
+    "IS Department": {
+        "GBL Department": (25, 90, "Walk 25 steps back toward GBL Department."),
+        "EEE Department": (25, 0, "Walk straight 25 steps north to EEE Department.")
+    },
+
+    "EEE Department": {
+        "IS Department": (25, 180, "Walk 25 steps south to IS Department."),
+        "DS Department": (20, 90, "Walk 20 steps east to DS Department.")
+    },
+
+    "DS Department": {
+        "EEE Department": (20, 270, "Walk 20 steps west to EEE Department."),
+        "Admin Block": (20, 90, "Walk 20 steps east to Admin Block.")
+    },
+
+    "Admin Block": {
+        "DS Department": (20, 270, "Walk 20 steps west to DS Department."),
+        "Civil Department": (20, 90, "Walk 20 steps east to Civil Department."),
+        "GBL Department": (35, 180, "Walk 35 steps south to GBL Department.")
+    },
+
+    "Civil Department": {
+        "Admin Block": (20, 270, "Walk 20 steps west to Admin Block."),
+        "CRC Department": (25, 180, "Walk 25 steps south to CRC Department.")
+    },
+
+    "CRC Department": {
+        "Civil Department": (25, 0, "Walk 25 steps north to Civil Department."),
+        "GBL Department": (25, 270, "Walk 25 steps west to GBL Department.")
+    }
+}
+
+
+# =========================================================
+# DATA SCIENCE DEPARTMENT MAP
+# =========================================================
+
+DS_ROOMS = [
+    "Main Entrance",
+    "Lift (Ground Floor)",
+    "DS HOD Room",
+    "Office Room",
+    "Girls' Rest Room",
+    "DS Lab",
+    "Placement Class Room",
+    "Boys Washroom",
+    "Lift (First Floor)",
+    "201 (Class Room)",
+    "Staff Room 2",
+    "202 (Class Room)",
+    "203 (Class Room)",
+    "Washroom (Girls)",
+    "Lift (Second Floor)",
+    "301 (Class Room)",
+    "Drink Water",
+    "Staff Room 3",
+    "302 (Class Room)",
+    "Staff Room 1",
+    "Seminar Hall"
+]
+
+DS_GRAPH = {
+    "Main Entrance": {
+        "Lift (Ground Floor)": (
+            10, 0,
+            "Walk straight 10 steps to Ground Floor Lift & Stairs."
+        )
+    },
+
+    "Lift (Ground Floor)": {
+        "Main Entrance": (10, 180, "Walk 10 steps to Main Entrance."),
+        "DS HOD Room": (10, 270, "Turn left and walk 10 steps to DS HOD Room."),
+        "Office Room": (18, 270, "Turn left and walk 18 steps to Office Room."),
+        "Girls' Rest Room": (25, 270, "Turn left and walk 25 steps to Girls' Rest Room."),
+        "DS Lab": (15, 90, "Turn right and walk 15 steps to DS Lab."),
+        "Placement Class Room": (24, 90, "Turn right and walk 24 steps to Placement Class Room."),
+        "Boys Washroom": (30, 90, "Turn right and walk 30 steps to Boys Washroom."),
+        "Lift (First Floor)": (20, 0, "Take Lift or Stairs up to First Floor.")
+    },
+
+    "DS HOD Room": {
+        "Lift (Ground Floor)": (10, 90, "Walk right to Lift."),
+        "Office Room": (8, 270, "Walk left to Office Room.")
+    },
+
+    "Office Room": {
+        "DS HOD Room": (8, 90, "Walk right to DS HOD Room."),
+        "Girls' Rest Room": (7, 270, "Walk left to Girls' Rest Room.")
+    },
+
+    "Girls' Rest Room": {
+        "Office Room": (7, 90, "Walk right to Office Room.")
+    },
+
+    "DS Lab": {
+        "Lift (Ground Floor)": (15, 270, "Walk left to Lift."),
+        "Placement Class Room": (9, 90, "Walk right to Placement Class Room.")
+    },
+
+    "Placement Class Room": {
+        "DS Lab": (9, 270, "Walk left to DS Lab."),
+        "Boys Washroom": (6, 90, "Walk right to Boys Washroom.")
+    },
+
+    "Boys Washroom": {
+        "Placement Class Room": (6, 270, "Walk left to Placement Class Room.")
+    },
+
+    "Lift (First Floor)": {
+        "Lift (Ground Floor)": (20, 180, "Go down to Ground Floor."),
+        "201 (Class Room)": (15, 270, "Turn left and walk 15 steps to Room 201."),
+        "Staff Room 2": (24, 270, "Turn left and walk 24 steps to Staff Room 2."),
+        "202 (Class Room)": (14, 90, "Turn right and walk 14 steps to Room 202."),
+        "203 (Class Room)": (22, 90, "Turn right and walk 22 steps to Room 203."),
+        "Washroom (Girls)": (28, 90, "Turn right and walk 28 steps to Girls Washroom."),
+        "Lift (Second Floor)": (20, 0, "Take Lift or Stairs up to Second Floor.")
+    },
+
+    "201 (Class Room)": {
+        "Lift (First Floor)": (15, 90, "Walk right to Lift."),
+        "Staff Room 2": (9, 270, "Walk left to Staff Room 2.")
+    },
+
+    "Staff Room 2": {
+        "201 (Class Room)": (9, 90, "Walk right to Room 201.")
+    },
+
+    "202 (Class Room)": {
+        "Lift (First Floor)": (14, 270, "Walk left to Lift."),
+        "203 (Class Room)": (8, 90, "Walk right to Room 203.")
+    },
+
+    "203 (Class Room)": {
+        "202 (Class Room)": (8, 270, "Walk left to Room 202."),
+        "Washroom (Girls)": (6, 90, "Walk right to Washroom.")
+    },
+
+    "Washroom (Girls)": {
+        "203 (Class Room)": (6, 270, "Walk left to Room 203.")
+    },
+
+    "Lift (Second Floor)": {
+        "Lift (First Floor)": (20, 180, "Go down to First Floor."),
+        "301 (Class Room)": (15, 270, "Turn left and walk 15 steps to Room 301."),
+        "Drink Water": (24, 270, "Turn left and walk 24 steps to Drink Water."),
+        "Staff Room 3": (10, 90, "Turn right and walk 10 steps to Staff Room 3."),
+        "302 (Class Room)": (18, 90, "Turn right and walk 18 steps to Room 302."),
+        "Staff Room 1": (24, 90, "Turn right and walk 24 steps to Staff Room 1."),
+        "Seminar Hall": (30, 90, "Turn right and walk 30 steps to Seminar Hall.")
+    },
+
+    "301 (Class Room)": {
+        "Lift (Second Floor)": (15, 90, "Walk right to Lift."),
+        "Drink Water": (9, 270, "Walk left to Drink Water.")
+    },
+
+    "Drink Water": {
+        "301 (Class Room)": (9, 90, "Walk right to Room 301.")
+    },
+
+    "Staff Room 3": {
+        "Lift (Second Floor)": (10, 270, "Walk left to Lift."),
+        "302 (Class Room)": (8, 90, "Walk right to Room 302.")
+    },
+
+    "302 (Class Room)": {
+        "Staff Room 3": (8, 270, "Walk left to Staff Room 3."),
+        "Staff Room 1": (6, 90, "Walk right to Staff Room 1.")
+    },
+
+    "Staff Room 1": {
+        "302 (Class Room)": (6, 270, "Walk left to Room 302."),
+        "Seminar Hall": (6, 90, "Walk right to Seminar Hall.")
+    },
+
+    "Seminar Hall": {
+        "Staff Room 1": (6, 270, "Walk left to Staff Room 1.")
+    }
+}
+
+
+# =========================================================
+# STANDARD DEPARTMENT MAP GENERATOR
+# =========================================================
+
+def build_standard_dept(first_ground_room):
+
     rooms = [
-        "Main Entrance",
-        "Stairs (Ground Floor)",
-        ground_left1,
-        ground_left2,
-        ground_right,
-        "Stairs (First Floor)",
-        "201 (Class Room)",
-        "202 (Class Room)",
-        "203 (Class Room)",
-        "Stairs (Second Floor)",
-        "301 (Class Room)",
-        "302 (Class Room)",
-        top_right
+        "Lift (Ground Floor)",
+        first_ground_room,
+        "102 Classroom",
+        "Office Room",
+        "HOD Room",
+        "Lift (First Floor)",
+        "201 Classroom",
+        "202 Classroom",
+        "203 Classroom",
+        "Lab - I",
+        "Lift (Second Floor)",
+        "301 Classroom",
+        "302 Classroom",
+        "303 Classroom",
+        "Staff Room"
     ]
 
     graph = {
-        "Main Entrance": {
-            "Stairs (Ground Floor)": (
-                10, 0,
-                "Walk straight 10 steps from Main Entrance to Ground Floor Stairs."
-            )
+        "Lift (Ground Floor)": {
+            first_ground_room: (10, 90, f"Walk right 10 steps to {first_ground_room}."),
+            "102 Classroom": (16, 90, "Walk right 16 steps to 102 Classroom."),
+            "Office Room": (22, 90, "Walk right 22 steps to Office Room."),
+            "HOD Room": (28, 90, "Walk right 28 steps to HOD Room."),
+            "Lift (First Floor)": (20, 0, "Go up via Lift or Stairs to First Floor.")
         },
 
-        "Stairs (Ground Floor)": {
-            "Main Entrance": (10, 180, "Walk 10 steps back to Main Entrance."),
-            ground_left2: (12, 270, f"Turn left and walk 12 steps to {ground_left2}."),
-            ground_left1: (20, 270, f"Turn left and walk 20 steps to {ground_left1}."),
-            ground_right: (18, 90, f"Turn right and walk 18 steps to {ground_right}."),
-            "Stairs (First Floor)": (20, 0, "Walk up the stairs to First Floor.")
+        first_ground_room: {
+            "Lift (Ground Floor)": (10, 270, "Walk left to Lift."),
+            "102 Classroom": (6, 90, "Walk right to 102 Classroom.")
         },
 
-        ground_left2: {
-            "Stairs (Ground Floor)": (12, 90, "Exit and walk 12 steps right to Stairs."),
-            ground_left1: (8, 270, f"Walk 8 steps left to {ground_left1}.")
+        "102 Classroom": {
+            first_ground_room: (6, 270, f"Walk left to {first_ground_room}."),
+            "Office Room": (6, 90, "Walk right to Office Room.")
         },
 
-        ground_left1: {
-            ground_left2: (8, 90, f"Walk 8 steps right to {ground_left2}."),
-            "Stairs (Ground Floor)": (20, 90, "Walk 20 steps right to Stairs.")
+        "Office Room": {
+            "102 Classroom": (6, 270, "Walk left to 102 Classroom."),
+            "HOD Room": (6, 90, "Walk right to HOD Room.")
         },
 
-        ground_right: {
-            "Stairs (Ground Floor)": (18, 270, f"Exit {ground_right} and walk 18 steps left to Stairs.")
+        "HOD Room": {
+            "Office Room": (6, 270, "Walk left to Office Room.")
         },
 
-        "Stairs (First Floor)": {
-            "Stairs (Ground Floor)": (20, 180, "Walk down the stairs to Ground Floor."),
-            "201 (Class Room)": (18, 270, "Turn left on First Floor and walk 18 steps to Room 201."),
-            "202 (Class Room)": (14, 90, "Turn right on First Floor and walk 14 steps to Room 202."),
-            "203 (Class Room)": (22, 90, "Turn right on First Floor and walk 22 steps to Room 203."),
-            "Stairs (Second Floor)": (20, 0, "Walk up the stairs to Second Floor.")
+        "Lift (First Floor)": {
+            "Lift (Ground Floor)": (20, 180, "Go down to Ground Floor."),
+            "201 Classroom": (10, 90, "Walk right 10 steps to 201 Classroom."),
+            "202 Classroom": (16, 90, "Walk right 16 steps to 202 Classroom."),
+            "203 Classroom": (22, 90, "Walk right 22 steps to 203 Classroom."),
+            "Lab - I": (28, 90, "Walk right 28 steps to Lab - I."),
+            "Lift (Second Floor)": (20, 0, "Go up via Lift or Stairs to Second Floor.")
         },
 
-        "201 (Class Room)": {
-            "Stairs (First Floor)": (18, 90, "Exit Room 201 and walk right to Stairs.")
+        "201 Classroom": {
+            "Lift (First Floor)": (10, 270, "Walk left to Lift."),
+            "202 Classroom": (6, 90, "Walk right to 202 Classroom.")
         },
 
-        "202 (Class Room)": {
-            "Stairs (First Floor)": (14, 270, "Exit Room 202 and walk left to Stairs."),
-            "203 (Class Room)": (8, 90, "Walk 8 steps right to Room 203.")
+        "202 Classroom": {
+            "201 Classroom": (6, 270, "Walk left to 201 Classroom."),
+            "203 Classroom": (6, 90, "Walk right to 203 Classroom.")
         },
 
-        "203 (Class Room)": {
-            "202 (Class Room)": (8, 270, "Walk 8 steps left to Room 202."),
-            "Stairs (First Floor)": (22, 270, "Walk left to Stairs.")
+        "203 Classroom": {
+            "202 Classroom": (6, 270, "Walk left to 202 Classroom."),
+            "Lab - I": (6, 90, "Walk right to Lab - I.")
         },
 
-        "Stairs (Second Floor)": {
-            "Stairs (First Floor)": (20, 180, "Walk down the stairs to First Floor."),
-            "301 (Class Room)": (18, 270, "Turn left on Second Floor and walk 18 steps to Room 301."),
-            "302 (Class Room)": (14, 90, "Turn right on Second Floor and walk 14 steps to Room 302."),
-            top_right: (22, 90, f"Turn right and walk 22 steps past 302 to {top_right}.")
+        "Lab - I": {
+            "203 Classroom": (6, 270, "Walk left to 203 Classroom.")
         },
 
-        "301 (Class Room)": {
-            "Stairs (Second Floor)": (18, 90, "Exit Room 301 and walk right to Stairs.")
+        "Lift (Second Floor)": {
+            "Lift (First Floor)": (20, 180, "Go down to First Floor."),
+            "301 Classroom": (10, 90, "Walk right 10 steps to 301 Classroom."),
+            "302 Classroom": (16, 90, "Walk right 16 steps to 302 Classroom."),
+            "303 Classroom": (22, 90, "Walk right 22 steps to 303 Classroom."),
+            "Staff Room": (28, 90, "Walk right 28 steps to Staff Room.")
         },
 
-        "302 (Class Room)": {
-            "Stairs (Second Floor)": (14, 270, "Exit Room 302 and walk left to Stairs."),
-            top_right: (8, 90, f"Walk 8 steps right to {top_right}.")
+        "301 Classroom": {
+            "Lift (Second Floor)": (10, 270, "Walk left to Lift."),
+            "302 Classroom": (6, 90, "Walk right to 302 Classroom.")
         },
 
-        top_right: {
-            "302 (Class Room)": (8, 270, "Walk 8 steps left to Room 302."),
-            "Stairs (Second Floor)": (22, 270, "Walk left to Stairs.")
+        "302 Classroom": {
+            "301 Classroom": (6, 270, "Walk left to 301 Classroom."),
+            "303 Classroom": (6, 90, "Walk right to 303 Classroom.")
+        },
+
+        "303 Classroom": {
+            "302 Classroom": (6, 270, "Walk left to 302 Classroom."),
+            "Staff Room": (6, 90, "Walk right to Staff Room.")
+        },
+
+        "Staff Room": {
+            "303 Classroom": (6, 270, "Walk left to 303 Classroom.")
         }
     }
 
-    return {"rooms": rooms, "graph": graph}
+    return {
+        "rooms": rooms,
+        "graph": graph
+    }
 
 
-# ==========================================
+# =========================================================
+# HOSPITAL MAP
+# =========================================================
+
+HOSPITAL_ROOMS = [
+    "Main Entrance",
+    "Lifts (1st Floor)",
+    "Radiology (X-Ray, CT, MRI)",
+    "Trauma Care",
+    "Emergency (24x7)",
+    "Pharmacy",
+    "Consultation Rooms",
+    "Blood Bank",
+
+    "Lifts (2nd Floor)",
+    "Private Rooms",
+    "General Ward",
+    "Pediatric Ward",
+    "Maternity Ward",
+    "Isolation Ward",
+
+    "Lifts (3rd Floor)",
+    "Neurology",
+    "Cardiology",
+    "ICU",
+    "Operation Theatre (OT)",
+    "Recovery Room",
+    "Dialysis Unit",
+
+    "Lifts (4th Floor)",
+    "Training Room",
+    "Conference Hall",
+    "Research Lab",
+    "Administration Office",
+    "IT Support",
+    "Records Archive"
+]
+
+
+HOSPITAL_GRAPH = {
+
+    "Main Entrance": {
+        "Lifts (1st Floor)": (10, 0, "Walk straight 10 steps to 1st Floor Lifts.")
+    },
+
+    "Lifts (1st Floor)": {
+        "Main Entrance": (10, 180, "Walk 10 steps to Main Entrance."),
+        "Radiology (X-Ray, CT, MRI)": (12, 270, "Turn left to Radiology."),
+        "Trauma Care": (20, 270, "Turn left to Trauma Care."),
+        "Emergency (24x7)": (28, 270, "Turn left to Emergency 24x7."),
+        "Pharmacy": (12, 90, "Turn right to Pharmacy."),
+        "Consultation Rooms": (20, 90, "Turn right to Consultation Rooms."),
+        "Blood Bank": (28, 90, "Turn right to Blood Bank."),
+        "Lifts (2nd Floor)": (20, 0, "Take Lift to 2nd Floor General Care.")
+    },
+
+    "Radiology (X-Ray, CT, MRI)": {
+        "Lifts (1st Floor)": (12, 90, "Walk right to Lifts."),
+        "Trauma Care": (8, 270, "Walk left to Trauma Care.")
+    },
+
+    "Trauma Care": {
+        "Radiology (X-Ray, CT, MRI)": (8, 90, "Walk right to Radiology."),
+        "Emergency (24x7)": (8, 270, "Walk left to Emergency.")
+    },
+
+    "Emergency (24x7)": {
+        "Trauma Care": (8, 90, "Walk right to Trauma Care.")
+    },
+
+    "Pharmacy": {
+        "Lifts (1st Floor)": (12, 270, "Walk left to Lifts."),
+        "Consultation Rooms": (8, 90, "Walk right to Consultation Rooms.")
+    },
+
+    "Consultation Rooms": {
+        "Pharmacy": (8, 270, "Walk left to Pharmacy."),
+        "Blood Bank": (8, 90, "Walk right to Blood Bank.")
+    },
+
+    "Blood Bank": {
+        "Consultation Rooms": (8, 270, "Walk left to Consultation Rooms.")
+    },
+
+    "Lifts (2nd Floor)": {
+        "Lifts (1st Floor)": (20, 180, "Take Lift down to 1st Floor."),
+        "Private Rooms": (14, 270, "Turn left to Private Rooms."),
+        "General Ward": (24, 270, "Turn left to General Ward."),
+        "Pediatric Ward": (12, 90, "Turn right to Pediatric Ward."),
+        "Maternity Ward": (20, 90, "Turn right to Maternity Ward."),
+        "Isolation Ward": (28, 90, "Turn right to Isolation Ward."),
+        "Lifts (3rd Floor)": (20, 0, "Take Lift to 3rd Floor Advanced Care.")
+    },
+
+    "Private Rooms": {
+        "Lifts (2nd Floor)": (14, 90, "Walk right to Lifts."),
+        "General Ward": (10, 270, "Walk left to General Ward.")
+    },
+
+    "General Ward": {
+        "Private Rooms": (10, 90, "Walk right to Private Rooms.")
+    },
+
+    "Pediatric Ward": {
+        "Lifts (2nd Floor)": (12, 270, "Walk left to Lifts."),
+        "Maternity Ward": (8, 90, "Walk right to Maternity Ward.")
+    },
+
+    "Maternity Ward": {
+        "Pediatric Ward": (8, 270, "Walk left to Pediatric Ward."),
+        "Isolation Ward": (8, 90, "Walk right to Isolation Ward.")
+    },
+
+    "Isolation Ward": {
+        "Maternity Ward": (8, 270, "Walk left to Maternity Ward.")
+    },
+
+    "Lifts (3rd Floor)": {
+        "Lifts (2nd Floor)": (20, 180, "Take Lift down to 2nd Floor."),
+        "Neurology": (12, 270, "Turn left to Neurology."),
+        "Cardiology": (20, 270, "Turn left to Cardiology."),
+        "ICU": (28, 270, "Turn left to ICU."),
+        "Operation Theatre (OT)": (12, 90, "Turn right to Operation Theatre."),
+        "Recovery Room": (20, 90, "Turn right to Recovery Room."),
+        "Dialysis Unit": (28, 90, "Turn right to Dialysis Unit."),
+        "Lifts (4th Floor)": (20, 0, "Take Lift to 4th Floor Administration.")
+    },
+
+    "Neurology": {
+        "Lifts (3rd Floor)": (12, 90, "Walk right to Lifts."),
+        "Cardiology": (8, 270, "Walk left to Cardiology.")
+    },
+
+    "Cardiology": {
+        "Neurology": (8, 90, "Walk right to Neurology."),
+        "ICU": (8, 270, "Walk left to ICU.")
+    },
+
+    "ICU": {
+        "Cardiology": (8, 90, "Walk right to Cardiology.")
+    },
+
+    "Operation Theatre (OT)": {
+        "Lifts (3rd Floor)": (12, 270, "Walk left to Lifts."),
+        "Recovery Room": (8, 90, "Walk right to Recovery Room.")
+    },
+
+    "Recovery Room": {
+        "Operation Theatre (OT)": (8, 270, "Walk left to OT."),
+        "Dialysis Unit": (8, 90, "Walk right to Dialysis Unit.")
+    },
+
+    "Dialysis Unit": {
+        "Recovery Room": (8, 270, "Walk left to Recovery Room.")
+    },
+
+    "Lifts (4th Floor)": {
+        "Lifts (3rd Floor)": (20, 180, "Take Lift down to 3rd Floor."),
+        "Training Room": (12, 270, "Turn left to Training Room."),
+        "Conference Hall": (20, 270, "Turn left to Conference Hall."),
+        "Research Lab": (28, 270, "Turn left to Research Lab."),
+        "Administration Office": (12, 90, "Turn right to Administration Office."),
+        "IT Support": (20, 90, "Turn right to IT Support."),
+        "Records Archive": (28, 90, "Turn right to Records Archive.")
+    },
+
+    "Training Room": {
+        "Lifts (4th Floor)": (12, 90, "Walk right to Lifts."),
+        "Conference Hall": (8, 270, "Walk left to Conference Hall.")
+    },
+
+    "Conference Hall": {
+        "Training Room": (8, 90, "Walk right to Training Room."),
+        "Research Lab": (8, 270, "Walk left to Research Lab.")
+    },
+
+    "Research Lab": {
+        "Conference Hall": (8, 90, "Walk right to Conference Hall.")
+    },
+
+    "Administration Office": {
+        "Lifts (4th Floor)": (12, 270, "Walk left to Lifts."),
+        "IT Support": (8, 90, "Walk right to IT Support.")
+    },
+
+    "IT Support": {
+        "Administration Office": (8, 270, "Walk left to Admin Office."),
+        "Records Archive": (8, 90, "Walk right to Records Archive.")
+    },
+
+    "Records Archive": {
+        "IT Support": (8, 270, "Walk left to IT Support.")
+    }
+}
+
+
+# =========================================================
+# MALL MAP
+# =========================================================
+
+MALL_ROOMS = [
+    "Main Entrance",
+    "Atrium (1st Floor)",
+    "Sports & Toys",
+    "Supermarket",
+    "Cafeteria & Cafe",
+    "Pharmacy",
+
+    "Atrium (2nd Floor)",
+    "Men's Fashion",
+    "Women's Fashion",
+    "Beauty & Personal Care",
+    "Health & Wellness",
+
+    "Atrium (3rd Floor)",
+    "Home Decor & Furnishings",
+    "Fashion & Lifestyle",
+    "Electronics & Gadgets",
+    "Sports & Fitness",
+
+    "Food Court (4th Floor)",
+    "Kids Play Area",
+    "Gaming Zone",
+    "Multiplex Cinema",
+    "Events Hall"
+]
+
+
+MALL_GRAPH = {
+
+    "Main Entrance": {
+        "Atrium (1st Floor)": (10, 0, "Walk straight 10 steps into 1st Floor Atrium.")
+    },
+
+    "Atrium (1st Floor)": {
+        "Main Entrance": (10, 180, "Walk 10 steps to Main Entrance."),
+        "Sports & Toys": (14, 270, "Turn left to Sports & Toys."),
+        "Supermarket": (24, 270, "Turn left to Supermarket."),
+        "Cafeteria & Cafe": (14, 90, "Turn right to Cafeteria & Cafe."),
+        "Pharmacy": (24, 90, "Turn right to Pharmacy."),
+        "Atrium (2nd Floor)": (20, 0, "Take Escalator or Lift to 2nd Floor.")
+    },
+
+    "Sports & Toys": {
+        "Atrium (1st Floor)": (14, 90, "Walk right to Atrium."),
+        "Supermarket": (10, 270, "Walk left to Supermarket.")
+    },
+
+    "Supermarket": {
+        "Sports & Toys": (10, 90, "Walk right to Sports & Toys.")
+    },
+
+    "Cafeteria & Cafe": {
+        "Atrium (1st Floor)": (14, 270, "Walk left to Atrium."),
+        "Pharmacy": (10, 90, "Walk right to Pharmacy.")
+    },
+
+    "Pharmacy": {
+        "Cafeteria & Cafe": (10, 270, "Walk left to Cafeteria.")
+    },
+
+    "Atrium (2nd Floor)": {
+        "Atrium (1st Floor)": (20, 180, "Take Escalator down to 1st Floor."),
+        "Men's Fashion": (14, 270, "Turn left to Men's Fashion."),
+        "Women's Fashion": (24, 270, "Turn left to Women's Fashion."),
+        "Beauty & Personal Care": (14, 90, "Turn right to Beauty & Personal Care."),
+        "Health & Wellness": (24, 90, "Turn right to Health & Wellness."),
+        "Atrium (3rd Floor)": (20, 0, "Take Escalator or Lift to 3rd Floor.")
+    },
+
+    "Men's Fashion": {
+        "Atrium (2nd Floor)": (14, 90, "Walk right to Atrium."),
+        "Women's Fashion": (10, 270, "Walk left to Women's Fashion.")
+    },
+
+    "Women's Fashion": {
+        "Men's Fashion": (10, 90, "Walk right to Men's Fashion.")
+    },
+
+    "Beauty & Personal Care": {
+        "Atrium (2nd Floor)": (14, 270, "Walk left to Atrium."),
+        "Health & Wellness": (10, 90, "Walk right to Health & Wellness.")
+    },
+
+    "Health & Wellness": {
+        "Beauty & Personal Care": (10, 270, "Walk left to Beauty Care.")
+    },
+
+    "Atrium (3rd Floor)": {
+        "Atrium (2nd Floor)": (20, 180, "Take Escalator down to 2nd Floor."),
+        "Home Decor & Furnishings": (14, 270, "Turn left to Home Decor."),
+        "Fashion & Lifestyle": (24, 270, "Turn left to Fashion & Lifestyle."),
+        "Electronics & Gadgets": (14, 90, "Turn right to Electronics & Gadgets."),
+        "Sports & Fitness": (24, 90, "Turn right to Sports & Fitness."),
+        "Food Court (4th Floor)": (20, 0, "Take Escalator or Lift to 4th Floor Food Court.")
+    },
+
+    "Home Decor & Furnishings": {
+        "Atrium (3rd Floor)": (14, 90, "Walk right to Atrium."),
+        "Fashion & Lifestyle": (10, 270, "Walk left to Fashion & Lifestyle.")
+    },
+
+    "Fashion & Lifestyle": {
+        "Home Decor & Furnishings": (10, 90, "Walk right to Home Decor.")
+    },
+
+    "Electronics & Gadgets": {
+        "Atrium (3rd Floor)": (14, 270, "Walk left to Atrium."),
+        "Sports & Fitness": (10, 90, "Walk right to Sports & Fitness.")
+    },
+
+    "Sports & Fitness": {
+        "Electronics & Gadgets": (10, 270, "Walk left to Electronics.")
+    },
+
+    "Food Court (4th Floor)": {
+        "Atrium (3rd Floor)": (20, 180, "Take Escalator down to 3rd Floor."),
+        "Kids Play Area": (14, 270, "Turn left to Kids Play Area."),
+        "Gaming Zone": (24, 270, "Turn left to Gaming Zone."),
+        "Multiplex Cinema": (14, 90, "Turn right to Multiplex Cinema."),
+        "Events Hall": (24, 90, "Turn right to Events Hall.")
+    },
+
+    "Kids Play Area": {
+        "Food Court (4th Floor)": (14, 90, "Walk right to Food Court."),
+        "Gaming Zone": (10, 270, "Walk left to Gaming Zone.")
+    },
+
+    "Gaming Zone": {
+        "Kids Play Area": (10, 90, "Walk right to Kids Play Area.")
+    },
+
+    "Multiplex Cinema": {
+        "Food Court (4th Floor)": (14, 270, "Walk left to Food Court."),
+        "Events Hall": (10, 90, "Walk right to Events Hall.")
+    },
+
+    "Events Hall": {
+        "Multiplex Cinema": (10, 270, "Walk left to Multiplex Cinema.")
+    }
+}
+
+
+# =========================================================
 # PLACES DATABASE
-# ==========================================
+# =========================================================
 
 PLACES_DB = {
 
     "College": [
-
         {
             "id": "pesce_mandya",
             "name": "PES College of Engineering, Mandya",
@@ -123,217 +696,77 @@ PLACES_DB = {
 
             "departments": {
 
-                "Data Science": build_dept_graph(
-                    "BS HOD Room",
-                    "DS HOD Room",
-                    "DS Lab",
-                    "Seminar Hall"
-                ),
+                "Full Campus Map": {
+                    "rooms": CAMPUS_ROOMS,
+                    "graph": CAMPUS_GRAPH,
+                    "img": "/static/maps/college_full.png"
+                },
 
-                "EEE Department": build_dept_graph(
-                    "EEE HOD Room",
-                    "EEE Lab",
-                    "Project Room",
-                    "Seminar Hall"
-                ),
+                "Data Science": {
+                    "rooms": DS_ROOMS,
+                    "graph": DS_GRAPH,
+                    "img": "/static/maps/dept_ds.png"
+                },
 
-                "Civil Department": build_dept_graph(
-                    "Civil HOD Room",
-                    "Civil Lab",
-                    "Survey Lab",
-                    "CAD Lab"
-                ),
+                "EEE Department": {
+                    **build_standard_dept("101 Classroom"),
+                    "img": "/static/maps/dept_eee.png"
+                },
 
-                "CRC Department": build_dept_graph(
-                    "CRC HOD Room",
-                    "CRC Lab",
-                    "Research Room",
-                    "Seminar Hall"
-                ),
+                "Civil Department": {
+                    **build_standard_dept("101 Classroom"),
+                    "img": "/static/maps/dept_civil.png"
+                },
 
-                "GBL Department": build_dept_graph(
-                    "Principle Room",
-                    "Computer Lab",
-                    "Placement Class Room",
-                    "Library"
-                )
-            }
-        },
+                "IS Department": {
+                    **build_standard_dept("101 Classroom"),
+                    "img": "/static/maps/dept_is.png"
+                },
 
-        {
-            "id": "mandya_univ",
-            "name": "Mandya University, Mandya",
-            "lat": 12.5218,
-            "lon": 76.8951,
+                "GBL Department": {
+                    **build_standard_dept("Principle Room"),
+                    "img": "/static/maps/dept_gbl.png"
+                },
 
-            "departments": {
-
-                "Science Block": build_dept_graph(
-                    "Admin Office",
-                    "Physics Lab",
-                    "Computer Center",
-                    "Central Library"
-                )
-            }
-        },
-
-        {
-            "id": "mims_college",
-            "name": "Mandya Institute of Medical Sciences (MIMS)",
-            "lat": 12.5262,
-            "lon": 76.9012,
-
-            "departments": {
-
-                "Academic Block": build_dept_graph(
-                    "Dean Office",
-                    "Anatomy Lab",
-                    "Lecture Hall",
-                    "Digital Library"
-                )
+                "CRC Department": {
+                    **build_standard_dept("101 Classroom"),
+                    "img": "/static/maps/dept_crc.png"
+                }
             }
         }
     ],
 
     "Hospital": [
-
         {
-            "id": "mims_hospital",
-            "name": "MIMS District Hospital, Mandya",
+            "id": "grand_city_hospital",
+            "name": "Grand City Hospital, Mandya",
             "lat": 12.5265,
             "lon": 76.9015,
 
             "departments": {
 
-                "OPD & Emergency": {
-
-                    "rooms": [
-                        "Main Reception",
-                        "General OPD",
-                        "Pharmacy",
-                        "X-Ray Lab",
-                        "Emergency Ward"
-                    ],
-
-                    "graph": {
-
-                        "Main Reception": {
-                            "General OPD": (15, 0, "Walk straight 15 steps to General OPD."),
-                            "Pharmacy": (12, 90, "Turn right to Pharmacy."),
-                            "Emergency Ward": (20, 270, "Turn left to Emergency Ward.")
-                        },
-
-                        "General OPD": {
-                            "Main Reception": (15, 180, "Walk back to Reception."),
-                            "X-Ray Lab": (18, 90, "Turn right to X-Ray Lab.")
-                        },
-
-                        "Pharmacy": {
-                            "Main Reception": (12, 270, "Walk back to Reception.")
-                        },
-
-                        "X-Ray Lab": {
-                            "General OPD": (18, 270, "Walk back to General OPD.")
-                        },
-
-                        "Emergency Ward": {
-                            "Main Reception": (20, 90, "Walk back to Reception.")
-                        }
-                    }
+                "Full Hospital Map": {
+                    "rooms": HOSPITAL_ROOMS,
+                    "graph": HOSPITAL_GRAPH,
+                    "img": "/static/maps/hospital_full.png"
                 }
             }
         }
     ],
 
     "Mall": [
-
         {
-            "id": "mandya_central_mall",
-            "name": "Mandya City Central Mall",
+            "id": "mall_of_mandya",
+            "name": "Mall of Mandya",
             "lat": 12.5225,
             "lon": 76.8975,
 
             "departments": {
 
-                "Shopping & Food Court": {
-
-                    "rooms": [
-                        "Atrium Entrance",
-                        "Fashion Store",
-                        "Electronics Zone",
-                        "Food Court",
-                        "Gaming Zone"
-                    ],
-
-                    "graph": {
-
-                        "Atrium Entrance": {
-                            "Fashion Store": (15, 90, "Turn right to Fashion Store."),
-                            "Electronics Zone": (22, 0, "Go up to Electronics Zone.")
-                        },
-
-                        "Fashion Store": {
-                            "Atrium Entrance": (15, 270, "Walk back to Atrium.")
-                        },
-
-                        "Electronics Zone": {
-                            "Atrium Entrance": (22, 180, "Go down to Atrium."),
-                            "Food Court": (20, 0, "Go up to Food Court.")
-                        },
-
-                        "Food Court": {
-                            "Electronics Zone": (20, 180, "Go down to Electronics."),
-                            "Gaming Zone": (12, 90, "Turn right to Gaming Zone.")
-                        },
-
-                        "Gaming Zone": {
-                            "Food Court": (12, 270, "Walk back to Food Court.")
-                        }
-                    }
-                }
-            }
-        }
-    ],
-
-    "Theatre": [
-
-        {
-            "id": "sanjay_theatre",
-            "name": "Sanjay Digital Theatre, Mandya",
-            "lat": 12.5210,
-            "lon": 76.8960,
-
-            "departments": {
-
-                "Screens & Lounges": {
-
-                    "rooms": [
-                        "Ticket Counter",
-                        "Snack Bar",
-                        "Screen 1 Balcony",
-                        "Screen 2 Gold"
-                    ],
-
-                    "graph": {
-
-                        "Ticket Counter": {
-                            "Snack Bar": (12, 0, "Walk straight to Snack Bar."),
-                            "Screen 1 Balcony": (18, 90, "Turn right to Screen 1.")
-                        },
-
-                        "Snack Bar": {
-                            "Ticket Counter": (12, 180, "Walk back to Ticket Counter."),
-                            "Screen 2 Gold": (15, 270, "Turn left to Screen 2.")
-                        },
-
-                        "Screen 1 Balcony": {
-                            "Ticket Counter": (18, 270, "Walk back to Ticket Counter.")
-                        },
-
-                        "Screen 2 Gold": {
-                            "Snack Bar": (15, 90, "Walk back to Snack Bar.")
-                        }
-                    }
+                "Full Mall Directory": {
+                    "rooms": MALL_ROOMS,
+                    "graph": MALL_GRAPH,
+                    "img": "/static/maps/mall_full.png"
                 }
             }
         }
@@ -341,9 +774,9 @@ PLACES_DB = {
 }
 
 
-# ==========================================
+# =========================================================
 # HAVERSINE DISTANCE CALCULATION
-# ==========================================
+# =========================================================
 
 def haversine_distance(lat1, lon1, lat2, lon2):
 
@@ -353,13 +786,10 @@ def haversine_distance(lat1, lon1, lat2, lon2):
     dlon = math.radians(lon2 - lon1)
 
     a = (
-        math.sin(dlat / 2)**2
-        +
-        math.cos(math.radians(lat1))
-        *
-        math.cos(math.radians(lat2))
-        *
-        math.sin(dlon / 2)**2
+        math.sin(dlat / 2) ** 2
+        + math.cos(math.radians(lat1))
+        * math.cos(math.radians(lat2))
+        * math.sin(dlon / 2) ** 2
     )
 
     return round(
@@ -368,9 +798,9 @@ def haversine_distance(lat1, lon1, lat2, lon2):
     )
 
 
-# ==========================================
+# =========================================================
 # DIJKSTRA SHORTEST PATH ALGORITHM
-# ==========================================
+# =========================================================
 
 def dijkstra_shortest_path(graph, start, end):
 
@@ -428,29 +858,20 @@ def dijkstra_shortest_path(graph, start, end):
     return None, 0
 
 
-# ==========================================
+# =========================================================
 # HOME PAGE
-# ==========================================
+# =========================================================
 
 @app.get("/", response_class=HTMLResponse)
 async def home():
 
-    try:
-
-        with open("templates/index.html", "r", encoding="utf-8") as f:
-            return HTMLResponse(content=f.read())
-
-    except Exception as e:
-
-        return HTMLResponse(
-            content=f"Error loading index.html: {e}",
-            status_code=500
-        )
+    with open("templates/index.html", "r", encoding="utf-8") as f:
+        return HTMLResponse(content=f.read())
 
 
-# ==========================================
+# =========================================================
 # NEARBY PLACES API
-# ==========================================
+# =========================================================
 
 @app.get("/api/nearby")
 async def get_nearby(
@@ -473,24 +894,22 @@ async def get_nearby(
         )
 
         result.append({
-
             "id": p["id"],
             "name": p["name"],
             "distance_km": dist,
             "departments": list(p["departments"].keys())
-
         })
 
     result.sort(key=lambda x: x["distance_km"])
 
-    return JSONResponse(
-        content={"places": result}
-    )
+    return JSONResponse(content={
+        "places": result
+    })
 
 
-# ==========================================
+# =========================================================
 # ROOMS API
-# ==========================================
+# =========================================================
 
 @app.get("/api/rooms")
 async def get_rooms(
@@ -503,20 +922,22 @@ async def get_rooms(
 
         if p["id"] == place_id:
 
-            return JSONResponse(
-                content={
-                    "rooms": p["departments"].get(department, {}).get("rooms", [])
-                }
-            )
+            dept_data = p["departments"].get(department, {})
 
-    return JSONResponse(
-        content={"rooms": []}
-    )
+            return JSONResponse(content={
+                "rooms": dept_data.get("rooms", []),
+                "img": dept_data.get("img", "")
+            })
+
+    return JSONResponse(content={
+        "rooms": [],
+        "img": ""
+    })
 
 
-# ==========================================
+# =========================================================
 # NAVIGATION API
-# ==========================================
+# =========================================================
 
 @app.get("/api/navigate")
 async def navigate(
@@ -529,21 +950,17 @@ async def navigate(
 
     if not start or not end:
 
-        return JSONResponse(
-            content={
-                "status": "error",
-                "message": "Please select both Start and Destination rooms."
-            }
-        )
+        return JSONResponse(content={
+            "status": "error",
+            "message": "Please select both Start and Destination."
+        })
 
     if start == end:
 
-        return JSONResponse(
-            content={
-                "status": "arrived",
-                "message": "You are already at this location."
-            }
-        )
+        return JSONResponse(content={
+            "status": "arrived",
+            "message": "You are already at this location."
+        })
 
     for p in PLACES_DB.get(category, []):
 
@@ -559,38 +976,27 @@ async def navigate(
 
             if path:
 
-                return JSONResponse(
-                    content={
+                return JSONResponse(content={
+                    "status": "success",
+                    "algorithm": "Dijkstra's Shortest Path",
+                    "total_steps": total_steps,
+                    "waypoints": path
+                })
 
-                        "status": "success",
+            return JSONResponse(content={
+                "status": "error",
+                "message": "Path not mapped."
+            })
 
-                        "algorithm": "Dijkstra's Shortest Path",
-
-                        "total_steps": total_steps,
-
-                        "waypoints": path
-
-                    }
-                )
-
-            return JSONResponse(
-                content={
-                    "status": "error",
-                    "message": "No path found between selected rooms."
-                }
-            )
-
-    return JSONResponse(
-        content={
-            "status": "error",
-            "message": "Place not found."
-        }
-    )
+    return JSONResponse(content={
+        "status": "error",
+        "message": "Place not found."
+    })
 
 
-# ==========================================
+# =========================================================
 # RUN FASTAPI SERVER
-# ==========================================
+# =========================================================
 
 if __name__ == "__main__":
 
