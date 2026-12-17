@@ -6,6 +6,9 @@ import math
 import heapq
 import random
 import string
+import urllib.request
+import urllib.parse
+import json
 import uvicorn
 
 app = FastAPI()
@@ -340,7 +343,6 @@ def dijkstra_shortest_path(graph, start, end):
     distances[start] = 0
     pq = [(0, start, [])]
     visited = set()
-
     while pq:
         current_dist, current_node, path = heapq.heappop(pq)
         if current_node in visited:
@@ -416,6 +418,49 @@ async def navigate(category: str = "College", place_id: str = "", department: st
 async def generate_share_code(place: str = "PESCE", room: str = "Main Entrance"):
     code = "MND-" + ''.join(random.choices(string.ascii_uppercase + string.digits, k=5))
     return JSONResponse(content={"code": code, "location": f"{place} ({room})"})
+
+@app.get("/api/ai_chat")
+async def ai_chat(q: str = "", user: str = "Explorer", place: str = "PES College of Engineering, Mandya"):
+    if not q.strip():
+        return JSONResponse(content={"reply": "Please type or say something!"})
+    try:
+        system_prompt = (
+            f"You are a friendly, smart AI assistant like ChatGPT inside the Universal AI Indoor & Campus Maps app. "
+            f"The user's name is {user} and they are currently viewing {place} in Mandya, Karnataka. "
+            f"Answer any general knowledge, personal, coding, or campus question naturally, warmly, and concisely."
+        )
+        payload = json.dumps({
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": q}
+            ],
+            "model": "openai"
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "pollinations.ai",
+            data=payload,
+            headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            ai_reply = resp.read().decode("utf-8").strip()
+            if ai_reply:
+                return JSONResponse(content={"reply": ai_reply})
+    except Exception:
+        pass
+    text = q.lower().strip()
+    if any(w in text for w in ["love u", "love you"]):
+        return JSONResponse(content={"reply": f"Aww, thank you {user}! I'm always here to help you explore {place} and Mandya!"})
+    elif any(w in text for w in ["how are you", "how r u", "hegiddira"]):
+        return JSONResponse(content={"reply": "I'm doing awesome! How is your day going?"})
+    elif any(w in text for w in ["who are you", "what are you", "your name"]):
+        return JSONResponse(content={"reply": "I am Universal AI, your smart indoor & campus assistant powered by Dijkstra's Algorithm and Augmented Reality."})
+    elif any(w in text for w in ["thank", "thanks", "dhanyavada"]):
+        return JSONResponse(content={"reply": "You're very welcome! Let me know anytime you need directions or have a question."})
+    elif any(w in text for w in ["joke", "funny"]):
+        return JSONResponse(content={"reply": "Why did the student bring a ladder to PES College? Because they wanted to reach the Seminar Hall on the 2nd floor without taking the lift! 😄"})
+    elif any(w in text for w in ["bye", "goodbye", "see you"]):
+        return JSONResponse(content={"reply": f"Goodbye {user}! Have a wonderful and safe journey!"})
+    return JSONResponse(content={"reply": f"That's an interesting point about '{q}'! As your AI Assistant at {place}, I can chat with you, generate friend share codes, or guide you to any room."})
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)
